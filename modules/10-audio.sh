@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Adds the speaker and headphone outputs to the MR-NavQ95 ALSA UCM profile.
-# See docs/audio.md. UCM_ROOT can point to a copy of the UCM tree for testing;
+# See "Audio output" in README.md. UCM_ROOT can point to a copy of the UCM tree for testing;
 # services are then left alone.
 set -euo pipefail
 
@@ -67,6 +67,12 @@ status() {
     echo "Profile: not patched by navq95_setup"
   fi
   if [ "$ucm_root" = "$default_root" ]; then
+    # Right after an SSH login the audio services are still starting and only
+    # show "Dummy Output"; give them up to 15 s to find the card.
+    for _ in $(seq 15); do
+      wpctl status | grep -q 'Built-in Audio .*\[vol' && break
+      sleep 1
+    done
     wpctl status | sed -n '/^Audio/,/^Video/p' | sed -n '/Sinks:/,/Sources:/p'
   fi
 }

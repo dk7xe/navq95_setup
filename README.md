@@ -113,6 +113,10 @@ speaker-test -D plughw:0,0 -c 2 -t sine -f 440 -l 1   # plays a tone
 
 The original file is kept as `HiFi.conf.orig`. An image reflash removes the change.
 
+### Audio services run per login
+
+PipeWire and WirePlumber are user services, and lingering is off for `user`. They start at login and stop after the last session ends. Right after an SSH login `wpctl status` can show `Dummy Output` for a few seconds. A program that must play sound without anyone logged in would need `sudo loginctl enable-linger user` (not applied).
+
 ### Test results
 
 | Test | Result |
@@ -120,8 +124,9 @@ The original file is kept as `HiFi.conf.orig`. An image reflash removes the chan
 | Speakers on J2, ALSA direct, left and right | Audible on both channels |
 | Extended profile loaded from a temporary copy | PipeWire shows `Built-in Audio Speaker`; digital microphone still listed |
 | Installer on a copy of the UCM tree | Install, repeated install and uninstall work; uninstall restores the original byte for byte |
-| Permanent install on the board | Not yet done |
-| Sound through PipeWire after install | Not yet tested |
+| Permanent install on the board (`deploy.ps1`) | Done; `Built-in Audio Speaker` is the default sink |
+| Sound through PipeWire after install (`test-audio.sh`) | Audible on both channels |
+| Persistence across a reboot | Not yet tested |
 | Headphones on J12 | Not yet tested |
 | Microphones | Not tested |
 
