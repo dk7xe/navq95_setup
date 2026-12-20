@@ -156,12 +156,37 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 
 - The service runs once at boot as `user`, without anyone logging in.
 - `bootup.sh` waits up to 30 s for the sound card, switches the speaker on and plays the file with `mpg123` directly through ALSA (PipeWire only runs after a login).
+- It plays at its own volume, see [Boot sound level](#boot-sound-level).
 - Without `bootup.mp3` it does nothing and reports that in the journal.
 
 To add the sound, either put `bootup.mp3` into `files/boot-audio/audiofiles/` before deploying (files already on the board are not overwritten), or copy it to the board:
 
 ```bash
 scp bootup.mp3 user@compcom08:audio/audiofiles/
+```
+
+#### Boot sound level
+
+The level is set in **`files/boot-audio/bootup.sh`** (on the board: `/home/user/audio/bootup.sh`), in these two lines:
+
+```bash
+speaker_level="${BOOT_SPEAKER_LEVEL:-127}"
+digital_level="${BOOT_DIGITAL_LEVEL:-101}"
+```
+
+| Variable | ALSA control | Set value | 0 dB | Range |
+| --- | --- | --- | --- | --- |
+| `speaker_level` | `Speaker Volume` (speaker output) | 127 = +6 dB | 121 | 0 to 127, 1 dB per step near the top |
+| `digital_level` | `Digital Playback Volume` (before the DAC) | 101 = +3.75 dB | 96 | 0 to 127, 0.75 dB per step |
+
+`Speaker` is at its maximum. Raising `digital_level` further clips this announcement (its peak is -4.9 dB). `Speaker Boost` is not changed by the script (5 of 7 at the time of writing).
+
+The script saves the current levels, sets these two for the playback and restores the old ones when it ends. The volume of other programs is therefore not affected. The everyday levels measured before were -17 dB (speaker) and -20 dB (digital), far too quiet for the announcement.
+
+To change the level for good, edit the number in the repository and deploy again. Running the installer replaces the file on the board, so an edit made only there is lost. To try values once, without editing:
+
+```bash
+BOOT_SPEAKER_LEVEL=121 BOOT_DIGITAL_LEVEL=96 bash ~/audio/bootup.sh   # plays the announcement
 ```
 
 #### The shipped `bootup.mp3`
@@ -181,7 +206,7 @@ systemctl status audio-bootup.service
 journalctl -b -u audio-bootup.service
 ```
 
-Tested without sound output in a temporary folder: install, repeated install, decoding a generated MP3 to the ALSA `null` device, unit verification and uninstall. **Not yet tested:** installation into systemd and playback at boot.
+Tested without sound output in a temporary folder: install, repeated install, decoding a generated MP3 to the ALSA `null` device, unit verification and uninstall. The service is installed and enabled on `compcom08`. **Not yet confirmed:** playback during a reboot, and how the raised level sounds.
 
 ## References
 
