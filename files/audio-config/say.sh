@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # Speaks a text with espeak-ng (offline).
-#   say.sh [-v percent] [-l language] "text to speak"
-# Without -v the volume is DEFAULT_VOLUME from audio.conf. Language: en-us, de, ...
+#   say.sh [-v percent] "text to speak"
+# The voice is VOICE from audio.conf. Without -v the volume is DEFAULT_VOLUME.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-usage() { echo "Usage: $0 [-v percent] [-l language] \"text\"" >&2; exit 2; }
+usage() { echo "Usage: $0 [-v percent] \"text\"" >&2; exit 2; }
 
 volume=()
-language=en-us
-while getopts 'v:l:h' opt; do
+# shellcheck source=audio.conf
+. "$here/audio.conf"
+: "${VOICE:?VOICE is not set in $here/audio.conf}"
+while getopts 'v:h' opt; do
   case "$opt" in
     v) volume=(-v "$OPTARG") ;;
-    l) language="$OPTARG" ;;
     *) usage ;;
   esac
 done
@@ -25,7 +26,7 @@ mp3="$(mktemp "$here/audiofiles/.say-XXXXXX.mp3")"
 trap 'rm -f "$mp3"' EXIT
 
 printf '%s' "$*" \
-  | espeak-ng -v "$language" -s 150 --stdin --stdout \
+  | espeak-ng -v "$VOICE" -s 150 --stdin --stdout \
   | ffmpeg -loglevel error -y -i pipe:0 -ar 48000 -c:a libmp3lame -b:a 128k "$mp3"
 
 bash "$here/play.sh" ${volume[@]+"${volume[@]}"} "$mp3"

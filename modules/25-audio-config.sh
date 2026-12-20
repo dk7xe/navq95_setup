@@ -19,6 +19,7 @@ case "${1:-}" in
     command -v espeak-ng >/dev/null || echo "Note: espeak-ng is missing (sudo apt install espeak-ng); say.sh will not work."
     # An audio.conf from an earlier version has no default volume yet.
     grep -q "^DEFAULT_VOLUME=" "$base/audio.conf" || printf "\n# Default playback volume in percent (0-100).\nDEFAULT_VOLUME=100\n" >> "$base/audio.conf"
+    grep -q "^VOICE=" "$base/audio.conf" || printf "\n# Voice for say.sh, see espeak-ng --voices.\nVOICE=en-us\n" >> "$base/audio.conf"
     install -m 0644 "$src/51-navq95-volume.lua" "$wp_file"
     systemctl --user restart wireplumber
     for _ in $(seq 15); do

@@ -199,6 +199,7 @@ Tested without sound output in a temporary folder: install, repeated install, de
 OUTPUT_LEVEL=127     # speaker and headphone volume
 DIGITAL_LEVEL=101    # level before the DAC
 DEFAULT_VOLUME=100   # playback volume in percent
+VOICE=en-us          # voice for say.sh
 ```
 
 | Value | ALSA controls | 0 dB | Current | Range |
@@ -248,12 +249,165 @@ Set `BOOT_VOLUME` in `files/boot-audio/bootup.sh` and deploy; the installer over
 `say.sh` speaks a text with `espeak-ng` (part of the board image, works offline).
 
 ```bash
-bash ~/audio/say.sh "System ready"               # DEFAULT_VOLUME from audio.conf
-bash ~/audio/say.sh -v 60 "Battery low"          # 60 percent
-bash ~/audio/say.sh -l de -v 80 "System bereit"  # German voice
+bash ~/audio/say.sh "System ready"        # DEFAULT_VOLUME from audio.conf
+bash ~/audio/say.sh -v 60 "Battery low"   # 60 percent
 ```
 
-The default language is US English. The speech is written as a temporary MP3 to `audiofiles/`, played with `play.sh` and deleted.
+**The voice is set only in `/home/user/audio/audio.conf`** and applies to every call:
+
+```bash
+VOICE=en-us
+```
+
+A value is a language, optionally with a variant after `+`: `de`, `en-us+f3` (female), `de+m3` (male), `en-us+whisper`, `en-us+robosoft`. All choices are listed under [Available voices](#available-voices). The text should be in the language of the voice. A change takes effect at the next call.
+
+The speech is written as a temporary MP3 to `audiofiles/`, played with `play.sh` and deleted. The boot announcement is a prepared MP3 and is not affected by `VOICE`.
+
+#### Available voices
+
+Read from `espeak-ng 1.51` on `compcom08`. Use a code from the first table as `VOICE`, optionally followed by `+` and a variant, e.g. `VOICE=de+f3`. Most voices have not been listened to.
+
+##### Languages
+
+| Code | Language |
+| --- | --- |
+| `af` | Afrikaans |
+| `am` | Amharic |
+| `an` | Aragonese |
+| `ar` | Arabic |
+| `as` | Assamese |
+| `az` | Azerbaijani |
+| `ba` | Bashkir |
+| `be` | Belarusian |
+| `bg` | Bulgarian |
+| `bn` | Bengali |
+| `bpy` | Bishnupriya Manipuri |
+| `bs` | Bosnian |
+| `ca` | Catalan |
+| `chr-US-Qaaa-x-west` | Cherokee  |
+| `cmn` | Chinese (Mandarin, latin as English) |
+| `cmn-latn-pinyin` | Chinese (Mandarin, latin as Pinyin) |
+| `cs` | Czech |
+| `cv` | Chuvash |
+| `cy` | Welsh |
+| `da` | Danish |
+| `de` | German |
+| `el` | Greek |
+| `en-029` | English (Caribbean) |
+| `en-gb` | English (Great Britain) |
+| `en-gb-scotland` | English (Scotland) |
+| `en-gb-x-gbclan` | English (Lancaster) |
+| `en-gb-x-gbcwmd` | English (West Midlands) |
+| `en-gb-x-rp` | English (Received Pronunciation) |
+| `en-us` | English (America) |
+| `en-us-nyc` | English (America, New York City) |
+| `eo` | Esperanto |
+| `es-419` | Spanish (Latin America) |
+| `es` | Spanish (Spain) |
+| `et` | Estonian |
+| `eu` | Basque |
+| `fa-latn` | Persian (Pinglish) |
+| `fa` | Persian |
+| `fi` | Finnish |
+| `fr-be` | French (Belgium) |
+| `fr-ch` | French (Switzerland) |
+| `fr-fr` | French (France) |
+| `ga` | Gaelic (Irish) |
+| `gd` | Gaelic (Scottish) |
+| `gn` | Guarani |
+| `grc` | Greek (Ancient) |
+| `gu` | Gujarati |
+| `hak` | Hakka Chinese |
+| `haw` | Hawaiian |
+| `he` | Hebrew |
+| `hi` | Hindi |
+| `hr` | Croatian |
+| `ht` | Haitian Creole |
+| `hu` | Hungarian |
+| `hy` | Armenian (East Armenia) |
+| `hyw` | Armenian (West Armenia) |
+| `ia` | Interlingua |
+| `id` | Indonesian |
+| `io` | Ido |
+| `is` | Icelandic |
+| `it` | Italian |
+| `ja` | Japanese |
+| `jbo` | Lojban |
+| `ka` | Georgian |
+| `kk` | Kazakh |
+| `kl` | Greenlandic |
+| `kn` | Kannada |
+| `kok` | Konkani |
+| `ko` | Korean |
+| `ku` | Kurdish |
+| `ky` | Kyrgyz |
+| `la` | Latin |
+| `lb` | Luxembourgish |
+| `lfn` | Lingua Franca Nova |
+| `ltg` | Latgalian |
+| `lt` | Lithuanian |
+| `lv` | Latvian |
+| `mi` | Māori |
+| `mk` | Macedonian |
+| `ml` | Malayalam |
+| `mr` | Marathi |
+| `ms` | Malay |
+| `mt` | Maltese |
+| `my` | Myanmar (Burmese) |
+| `nb` | Norwegian Bokmål |
+| `nci` | Nahuatl (Classical) |
+| `ne` | Nepali |
+| `nl` | Dutch |
+| `nog` | Nogai |
+| `om` | Oromo |
+| `or` | Oriya |
+| `pap` | Papiamento |
+| `pa` | Punjabi |
+| `piqd` | Klingon |
+| `pl` | Polish |
+| `pt-br` | Portuguese (Brazil) |
+| `pt` | Portuguese (Portugal) |
+| `py` | Pyash |
+| `qdb` | Lang Belta |
+| `quc` | K'iche' |
+| `qu` | Quechua |
+| `qya` | Quenya |
+| `ro` | Romanian |
+| `ru-lv` | Russian (Latvia) |
+| `ru` | Russian |
+| `sd` | Sindhi |
+| `shn` | Shan (Tai Yai) |
+| `si` | Sinhala |
+| `sjn` | Sindarin |
+| `sk` | Slovak |
+| `sl` | Slovenian |
+| `smj` | Lule Saami |
+| `sq` | Albanian |
+| `sr` | Serbian |
+| `sv` | Swedish |
+| `sw` | Swahili |
+| `ta` | Tamil |
+| `te` | Telugu |
+| `th` | Thai |
+| `tk` | Turkmen |
+| `tn` | Setswana |
+| `tr` | Turkish |
+| `tt` | Tatar |
+| `ug` | Uyghur |
+| `uk` | Ukrainian |
+| `ur` | Urdu |
+| `uz` | Uzbek |
+| `vi` | Vietnamese (Northern) |
+| `vi-vn-x-central` | Vietnamese (Central) |
+| `vi-vn-x-south` | Vietnamese (Southern) |
+| `yue` | Chinese (Cantonese) |
+| `yue` | Chinese (Cantonese, latin as Jyutping) |
+
+##### Variants
+
+`adam`, `Alex`, `Alicia`, `Andrea`, `Andy`, `anika`, `anikaRobot`, `Annie`, `announcer`, `antonio`, `AnxiousAndy`, `aunty`, `belinda`, `benjamin`, `boris`, `caleb`, `croak`, `david`, `Demonic`, `Denis`, `Diogo`, `ed`, `edward`, `edward2`, `f1`, `f2`, `f3`, `f4`, `f5`, `fast`, `Gene`, `Gene2`, `grandma`, `grandpa`, `gustave`, `Henrique`, `Hugo`, `iven`, `iven2`, `iven3`, `iven4`, `Jacky`, `john`, `kaukovalta`, `klatt`, `klatt2`, `klatt3`, `klatt4`, `klatt5`, `klatt6`, `Lee`, `linda`, `m1`, `m2`, `m3`, `m4`, `m5`, `m6`, `m7`, `m8`, `marcelo`, `Marco`, `Mario`, `max`, `Michael`, `michel`, `miguel`, `Mike`, `Mr serious`, `Nguyen`, `norbert`, `pablo`, `paul`, `pedro`, `quincy`, `RicishayMax`, `RicishayMax2`, `RicishayMax3`, `rob`, `robert`, `robosoft`, `robosoft2`, `robosoft3`, `robosoft4`, `robosoft5`, `robosoft6`, `robosoft7`, `robosoft8`, `sandro`, `shelby`, `steph`, `steph2`, `steph3`, `Storm`, `travis`, `Tweaky`, `UniRobot`, `victor`, `whisper`, `whisperf`, `zac`
+
+A variant name that contains a space needs quotes in `audio.conf`.
 
 ## References
 
