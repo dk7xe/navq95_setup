@@ -15,4 +15,9 @@ if [ "$device" = pipewire ]; then
   done
 fi
 
+# Use the common levels from ~/audio/audio.conf.
+if [ -x "$HOME/audio/apply-levels.sh" ]; then
+  "$HOME/audio/apply-levels.sh"
+fi
+
 speaker-test -D "$device" -c 2 -t sine -f 440 -l 1

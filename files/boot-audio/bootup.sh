@@ -21,20 +21,7 @@ done
 
 amixer -q -c "$card" sset Speaker on
 
-# Play at a fixed level (the everyday mixer levels are much lower), then put the
-# previous levels back. Raw values: Speaker 127 = +6 dB (maximum; 121 = 0 dB),
-# Digital 101 = +3.75 dB (96 = 0 dB; higher clips the announcement).
-speaker_level="${BOOT_SPEAKER_LEVEL:-127}"
-digital_level="${BOOT_DIGITAL_LEVEL:-101}"
-
-level() { amixer -c "$card" cget "name='$1'" | sed -n 's/^ *: values=//p'; }
-set_level() { amixer -q -c "$card" cset "name='$1'" "$2"; }
-
-old_speaker="$(level 'Speaker Volume')"
-old_digital="$(level 'Digital Playback Volume')"
-trap 'set_level "Speaker Volume" "$old_speaker"; set_level "Digital Playback Volume" "$old_digital"' EXIT
-
-set_level 'Speaker Volume' "$speaker_level,$speaker_level"
-set_level 'Digital Playback Volume' "$digital_level,$digital_level"
+# Common levels for all outputs, see audio.conf.
+AUDIO_CARD="$card" bash "$here/apply-levels.sh"
 
 mpg123 -q -o alsa -a "$device" "$file"

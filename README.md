@@ -6,6 +6,8 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [Repository contents](#repository-contents)
 - [Board access](#board-access)
 - [Audio output](#audio-output)
+- [Audio project](#audio-project)
+- [Audio levels](#audio-levels)
 - [References](#references)
 
 ## Quick start
@@ -48,6 +50,7 @@ Run the installer as the normal user. It asks for the `sudo` password when it ch
 | `modules/10-audio.sh` | Audio output fix |
 | `modules/20-audio-dirs.sh` | Creates `~/audio/audiofiles` on the board; uninstall removes it only if empty |
 | `modules/30-boot-audio.sh` | Boot sound script and systemd service |
+| `modules/25-audio-config.sh`, `files/audio-config/` | Common [audio levels](#audio-levels) |
 | `files/audio/` | ALSA UCM snippet used by the audio module |
 | `files/boot-audio/` | `bootup.sh`, `audio-bootup.service` and MP3 files to ship |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
@@ -145,6 +148,8 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 /home/user/audio/
 ├── audiofiles/
 │   └── bootup.mp3      played at boot
+├── apply-levels.sh
+├── audio.conf           levels for all outputs
 └── bootup.sh
 ```
 
@@ -156,37 +161,13 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 
 - The service runs once at boot as `user`, without anyone logging in.
 - `bootup.sh` waits up to 30 s for the sound card, switches the speaker on and plays the file with `mpg123` directly through ALSA (PipeWire only runs after a login).
-- It plays at its own volume, see [Boot sound level](#boot-sound-level).
+- It uses the common [audio levels](#audio-levels).
 - Without `bootup.mp3` it does nothing and reports that in the journal.
 
 To add the sound, either put `bootup.mp3` into `files/boot-audio/audiofiles/` before deploying (files already on the board are not overwritten), or copy it to the board:
 
 ```bash
 scp bootup.mp3 user@compcom08:audio/audiofiles/
-```
-
-#### Boot sound level
-
-The level is set in **`files/boot-audio/bootup.sh`** (on the board: `/home/user/audio/bootup.sh`), in these two lines:
-
-```bash
-speaker_level="${BOOT_SPEAKER_LEVEL:-127}"
-digital_level="${BOOT_DIGITAL_LEVEL:-101}"
-```
-
-| Variable | ALSA control | Set value | 0 dB | Range |
-| --- | --- | --- | --- | --- |
-| `speaker_level` | `Speaker Volume` (speaker output) | 127 = +6 dB | 121 | 0 to 127, 1 dB per step near the top |
-| `digital_level` | `Digital Playback Volume` (before the DAC) | 101 = +3.75 dB | 96 | 0 to 127, 0.75 dB per step |
-
-`Speaker` is at its maximum. Raising `digital_level` further clips this announcement (its peak is -4.9 dB). `Speaker Boost` is not changed by the script (5 of 7 at the time of writing).
-
-The script saves the current levels, sets these two for the playback and restores the old ones when it ends. The volume of other programs is therefore not affected. The everyday levels measured before were -17 dB (speaker) and -20 dB (digital), far too quiet for the announcement.
-
-To change the level for good, edit the number in the repository and deploy again. Running the installer replaces the file on the board, so an edit made only there is lost. To try values once, without editing:
-
-```bash
-BOOT_SPEAKER_LEVEL=121 BOOT_DIGITAL_LEVEL=96 bash ~/audio/bootup.sh   # plays the announcement
 ```
 
 #### The shipped `bootup.mp3`
@@ -207,6 +188,40 @@ journalctl -b -u audio-bootup.service
 ```
 
 Tested without sound output in a temporary folder: install, repeated install, decoding a generated MP3 to the ALSA `null` device, unit verification and uninstall. The service is installed and enabled on `compcom08`. **Not yet confirmed:** playback during a reboot, and how the raised level sounds.
+
+## Audio levels
+
+**All audio outputs use the same levels**, set in one file on the board: **`/home/user/audio/audio.conf`** (default in the repository: `files/audio-config/audio.conf`).
+
+```bash
+OUTPUT_LEVEL=127     # speaker and headphone volume
+DIGITAL_LEVEL=101    # level before the DAC
+```
+
+| Value | ALSA controls | 0 dB | Current | Range |
+| --- | --- | --- | --- | --- |
+| `OUTPUT_LEVEL` | `Speaker Volume`, `Headphone Volume` | 121 | 127 = +6 dB | 0 to 127, 1 dB per step near the top |
+| `DIGITAL_LEVEL` | `Digital Playback Volume` | 96 | 101 = +3.75 dB | 0 to 127, 0.75 dB per step |
+
+After editing the file on the board, apply it:
+
+```bash
+bash ~/audio/apply-levels.sh
+```
+
+The installer keeps an existing `audio.conf`, so values changed on the board survive a new deploy. To go back to the repository default, delete the file and deploy again.
+
+> **Headphones:** these levels are very loud. Do not wear headphones before checking the volume, or lower `OUTPUT_LEVEL` first.
+
+A `DIGITAL_LEVEL` above 96 clips material that already uses the full scale, such as loud music or the test tone. Use 96 if you hear distortion.
+
+How it works:
+
+- `apply-levels.sh` sets the codec mixer. `bootup.sh` runs it at every boot, `test-audio.sh` before the tone.
+- The UCM profile gives PipeWire no hardware mixer element, so PipeWire and application volume controls only attenuate in software (100 % = the level from `audio.conf`).
+- `modules/25-audio-config.sh` installs the files, sets the PipeWire output to 100 % and adds `~/.config/wireplumber/main.lua.d/51-navq95-volume.lua` so that new outputs start at 100 %.
+
+Tested silently with a temporary copy of the profile: a PipeWire volume change left the codec levels untouched. **Not yet tested:** the installed result.
 
 ## References
 

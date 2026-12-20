@@ -2,3 +2,4 @@
 *.conf text eol=lf
 *.service text eol=lf
 *.mp3 binary
+*.lua text eol=lf

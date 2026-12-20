@@ -27,20 +27,27 @@ require_target() {
 
 apply() {
   require_target
-  if grep -qF "$begin" "$target"; then
-    echo "Already installed."
-  elif grep -qE '^SectionDevice\."(Speaker|Headphones)"' "$target"; then
-    echo "The image already defines an audio output; nothing changed."
-    return 0
-  else
-    local tmp
-    tmp="$(mktemp)"
-    cat "$target" "$snippet" > "$tmp"
+  local tmp
+  tmp="$(mktemp)"
+  # Current profile without our block, then the current block: this also updates
+  # an older version of the block.
+  sed "/^$begin\$/,/^$end\$/d" "$target" > "$tmp"
+  if ! grep -qF "$begin" "$target"; then
+    if grep -qE '^SectionDevice\."(Speaker|Headphones)"' "$target"; then
+      echo "The image already defines an audio output; nothing changed."
+      rm -f "$tmp"
+      return 0
+    fi
     [ -e "$target.orig" ] || as_root cp -p "$target" "$target.orig"
+  fi
+  cat "$snippet" >> "$tmp"
+  if cmp -s "$tmp" "$target"; then
+    echo "Already installed."
+  else
     as_root install -m 0644 "$tmp" "$target"
-    rm -f "$tmp"
     echo "Profile updated (backup: $target.orig)."
   fi
+  rm -f "$tmp"
   restart_audio
 }
 
