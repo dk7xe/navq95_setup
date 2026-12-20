@@ -15,6 +15,8 @@ case "${1:-}" in
     [ -e "$base/audio.conf" ] || install -m 0644 "$src/audio.conf" "$base/audio.conf"
     install -m 0755 "$src/apply-levels.sh" "$base/apply-levels.sh"
     install -m 0755 "$src/play.sh" "$base/play.sh"
+    install -m 0755 "$src/say.sh" "$base/say.sh"
+    command -v espeak-ng >/dev/null || echo "Note: espeak-ng is missing (sudo apt install espeak-ng); say.sh will not work."
     # An audio.conf from an earlier version has no default volume yet.
     grep -q "^DEFAULT_VOLUME=" "$base/audio.conf" || printf "\n# Default playback volume in percent (0-100).\nDEFAULT_VOLUME=100\n" >> "$base/audio.conf"
     install -m 0644 "$src/51-navq95-volume.lua" "$wp_file"
@@ -29,7 +31,7 @@ case "${1:-}" in
     echo "Levels applied from $base/audio.conf"
     ;;
   uninstall)
-    rm -f "$base/apply-levels.sh" "$base/play.sh" "$wp_file"
+    rm -f "$base/apply-levels.sh" "$base/play.sh" "$base/say.sh" "$wp_file"
     systemctl --user restart wireplumber
     echo "Removed (audio.conf is kept)."
     ;;

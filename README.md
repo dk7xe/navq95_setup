@@ -151,6 +151,7 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 ├── apply-levels.sh
 ├── audio.conf           levels for all outputs
 ├── play.sh              plays MP3 files at a volume in percent
+├── say.sh               text to speech
 └── bootup.sh
 ```
 
@@ -241,6 +242,18 @@ The levels above set the codec (the reference). On top of them every playback co
 `play.sh` takes names without a path from `audiofiles/`. It plays through PipeWire after a login and directly through ALSA at boot. New commands that play audio should call `play.sh`.
 
 Set `BOOT_VOLUME` in `files/boot-audio/bootup.sh` and deploy; the installer overwrites `bootup.sh` on the board.
+
+### Text to speech
+
+`say.sh` speaks a text with `espeak-ng` (part of the board image, works offline).
+
+```bash
+bash ~/audio/say.sh "System ready"               # DEFAULT_VOLUME from audio.conf
+bash ~/audio/say.sh -v 60 "Battery low"          # 60 percent
+bash ~/audio/say.sh -l de -v 80 "System bereit"  # German voice
+```
+
+The default language is US English. The speech is written as a temporary MP3 to `audiofiles/`, played with `play.sh` and deleted.
 
 ## References
 
