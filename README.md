@@ -407,6 +407,10 @@ Read from `espeak-ng 1.51` on `compcom08`. Use a code from the first table as `V
 
 `adam`, `Alex`, `Alicia`, `Andrea`, `Andy`, `anika`, `anikaRobot`, `Annie`, `announcer`, `antonio`, `AnxiousAndy`, `aunty`, `belinda`, `benjamin`, `boris`, `caleb`, `croak`, `david`, `Demonic`, `Denis`, `Diogo`, `ed`, `edward`, `edward2`, `f1`, `f2`, `f3`, `f4`, `f5`, `fast`, `Gene`, `Gene2`, `grandma`, `grandpa`, `gustave`, `Henrique`, `Hugo`, `iven`, `iven2`, `iven3`, `iven4`, `Jacky`, `john`, `kaukovalta`, `klatt`, `klatt2`, `klatt3`, `klatt4`, `klatt5`, `klatt6`, `Lee`, `linda`, `m1`, `m2`, `m3`, `m4`, `m5`, `m6`, `m7`, `m8`, `marcelo`, `Marco`, `Mario`, `max`, `Michael`, `michel`, `miguel`, `Mike`, `Mr serious`, `Nguyen`, `norbert`, `pablo`, `paul`, `pedro`, `quincy`, `RicishayMax`, `RicishayMax2`, `RicishayMax3`, `rob`, `robert`, `robosoft`, `robosoft2`, `robosoft3`, `robosoft4`, `robosoft5`, `robosoft6`, `robosoft7`, `robosoft8`, `sandro`, `shelby`, `steph`, `steph2`, `steph3`, `Storm`, `travis`, `Tweaky`, `UniRobot`, `victor`, `whisper`, `whisperf`, `zac`
 
+`f1` to `f5`, `m1` to `m8` and names such as `anika` or `linda` are all variants and are used the same way: `VOICE=de+f3` or `VOICE=de+anika`.
+
+**Write variant names exactly as listed, they are case sensitive.** An unknown name such as `de+Anika` gives no error; the plain language voice is used.
+
 A variant name that contains a space needs quotes in `audio.conf`.
 
 ## References
