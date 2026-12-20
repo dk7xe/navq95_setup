@@ -49,7 +49,7 @@ Run the installer as the normal user. It asks for the `sudo` password when it ch
 | `modules/20-audio-dirs.sh` | Creates `~/audio/audiofiles` on the board; uninstall removes it only if empty |
 | `modules/30-boot-audio.sh` | Boot sound script and systemd service |
 | `files/audio/` | ALSA UCM snippet used by the audio module |
-| `files/boot-audio/` | `bootup.sh`, `bootup.service` and MP3 files to ship |
+| `files/boot-audio/` | `bootup.sh`, `audio-bootup.service` and MP3 files to ship |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 
 To add a step, create `modules/NN-name.sh` that accepts `install`, `status` and `uninstall`, and document it in this file.
@@ -152,7 +152,7 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 
 ### Boot sound
 
-`modules/30-boot-audio.sh` installs `bootup.sh`, writes `bootup.service` to `~/audio`, moves it to `/etc/systemd/system/` and enables it. It needs the `sudo` password on the first install.
+`modules/30-boot-audio.sh` installs `bootup.sh`, writes `audio-bootup.service` to `~/audio`, moves it to `/etc/systemd/system/` and enables it. It needs the `sudo` password on the first install.
 
 - The service runs once at boot as `user`, without anyone logging in.
 - `bootup.sh` waits up to 30 s for the sound card, switches the speaker on and plays the file with `mpg123` directly through ALSA (PipeWire only runs after a login).
@@ -177,8 +177,8 @@ The script speaks the text with an English Windows voice (here Microsoft David),
 Check after a reboot:
 
 ```bash
-systemctl status bootup.service
-journalctl -b -u bootup.service
+systemctl status audio-bootup.service
+journalctl -b -u audio-bootup.service
 ```
 
 Tested without sound output in a temporary folder: install, repeated install, decoding a generated MP3 to the ALSA `null` device, unit verification and uninstall. **Not yet tested:** installation into systemd and playback at boot.

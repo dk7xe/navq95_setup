@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Plays audiofiles/bootup.mp3 at boot (started by bootup.service).
+# Plays audiofiles/bootup.mp3 at boot (started by audio-bootup.service).
 # Plays directly on the codec: PipeWire only runs once a user has logged in.
 set -euo pipefail
 
