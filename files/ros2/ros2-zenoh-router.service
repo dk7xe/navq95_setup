@@ -1,0 +1,14 @@
+[Unit]
+Description=ROS 2 rmw_zenoh router
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+Restart=always
+RestartSec=5
+ExecStart=/usr/bin/bash -c 'source @ENV_FILE@ && exec ros2 run rmw_zenoh_cpp rmw_zenohd'
+
+[Install]
+WantedBy=multi-user.target
+Alias=ros_zenoh_router.service

@@ -8,6 +8,9 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [Audio output](#audio-output)
 - [Audio project](#audio-project)
 - [Audio levels](#audio-levels)
+- [ROS 2 setup](#ros-2-setup)
+- [ROS 2 installation check](#ros-2-installation-check)
+- [ROS 2 workspace](#ros-2-workspace)
 - [References](#references)
 
 ## Quick start
@@ -53,6 +56,8 @@ Run the installer as the normal user. It asks for the `sudo` password when it ch
 | `modules/25-audio-config.sh`, `files/audio-config/` | Common [audio levels](#audio-levels) |
 | `files/audio/` | ALSA UCM snippet used by the audio module |
 | `files/boot-audio/` | `bootup.sh`, `audio-bootup.service` and MP3 files to ship |
+| `modules/35-ros2.sh`, `files/ros2/` | [ROS 2 setup](#ros-2-setup) with Zenoh |
+| `modules/40-ros2-ws.sh` | Creates the [ROS 2 workspace](#ros-2-workspace) |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 
 To add a step, create `modules/NN-name.sh` that accepts `install`, `status` and `uninstall`, and document it in this file.
@@ -412,6 +417,45 @@ Read from `espeak-ng 1.51` on `compcom08`. Use a code from the first table as `V
 **Write variant names exactly as listed, they are case sensitive.** An unknown name such as `de+Anika` gives no error; the plain language voice is used.
 
 A variant name that contains a space needs quotes in `audio.conf`.
+
+## ROS 2 setup
+
+`modules/35-ros2.sh`, run by the installer:
+
+1. **Packages (Debian packages, ROS-Base variant):** `ros-jazzy-ros-base`, plus `ros-jazzy-rmw-zenoh-cpp` and `ros-dev-tools`. Missing ones are installed following the [official guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html): UTF-8 locale, `universe` and `ros2-apt-source`, `apt update`, `apt upgrade` (asks first), install. This needs internet access on the board. The desktop variant is not installed.
+2. **Environment:** `~/.config/navq95/ros2.env.sh` sources ROS and the workspace and sets `RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `ROS_DOMAIN_ID`. `~/.bashrc` loads it in interactive shells. An existing file is kept.
+3. **Domain ID:** the trailing digits of the host name without leading zeros (`compcom08` gives `8`).
+4. **Zenoh router:** if `zenoh-router-standalone.service` (from another project) exists, a drop-in only sets its `ROS_DOMAIN_ID`. Otherwise `ros2-zenoh-router.service` is installed.
+
+Uninstall removes the configuration, not the ROS packages.
+
+Scripts and `ssh host command` calls do not read `~/.bashrc` that far; they must source `~/.config/navq95/ros2.env.sh` themselves.
+
+**Not yet tested:** the run on the board, and a package installation on a fresh image.
+
+## ROS 2 installation check
+
+Checked 2026-12-20 on `compcom08`.
+
+| Item | Result |
+| --- | --- |
+| Distribution | Jazzy in `/opt/ros/jazzy`; `ros-jazzy-ros-base` 0.11.0 (no desktop, no demo nodes) |
+| Zenoh middleware | `ros-jazzy-rmw-zenoh-cpp` 0.2.13 installed |
+| Router | `zenoh-router-standalone.service` enabled and running, listening on port 7447 |
+| Publish and subscribe over Zenoh | Works when `RMW_IMPLEMENTATION=rmw_zenoh_cpp` is set (tested in domain 0) |
+| Login shells | **Not set up**: ROS is not sourced and `RMW_IMPLEMENTATION` is unset, so the default is `rmw_fastrtps_cpp` |
+| `ROS_DOMAIN_ID` of the router | **`08` is invalid** for ROS clients ("not an integral number"); `8` works |
+
+The router launcher `/usr/local/bin/zenoh-router-standalone.sh` takes the domain ID from the trailing digits of the host name and keeps the leading zero. It comes from a separate project and is not changed by this repository.
+
+## ROS 2 workspace
+
+`modules/40-ros2-ws.sh` creates the workspace in the home directory of the installing user. Uninstall removes it only if empty.
+
+```text
+/home/user/ros2_ws/
+└── src/
+```
 
 ## References
 
