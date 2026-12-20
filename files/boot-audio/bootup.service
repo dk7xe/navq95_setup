@@ -1,0 +1,14 @@
+[Unit]
+Description=Play the boot sound
+Wants=sound.target
+After=sound.target alsa-restore.service alsa-state.service
+
+[Service]
+Type=oneshot
+User=@USER@
+SupplementaryGroups=audio
+ExecStart=/usr/bin/bash @AUDIO_DIR@/bootup.sh
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

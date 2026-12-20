@@ -11,6 +11,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Keep a byte order mark out of anything piped to ssh.
+$OutputEncoding = New-Object System.Text.ASCIIEncoding
 $target = "$User@$Board"
 
 function Assert-Exit($step) {

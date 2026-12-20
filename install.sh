@@ -18,7 +18,13 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
-for module in "$here"/modules/*.sh; do
+modules=("$here"/modules/*.sh)
+# Uninstall in reverse order, so later steps are removed before what they build on.
+if [ "$action" = uninstall ]; then
+  mapfile -t modules < <(printf '%s\n' "${modules[@]}" | sort -r)
+fi
+
+for module in "${modules[@]}"; do
   echo "== $(basename "$module" .sh): $action"
   bash "$module" "$action"
 done
