@@ -18,6 +18,15 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -SetupKey
 
 Leave out `-SetupKey` once key login works. Use `-Board` and `-User` for another board or account, and `-Action status` or `-Action uninstall` for the other actions.
 
+From a Linux host, in this folder:
+
+```bash
+./deploy.sh -k             # first run: adds your SSH public key (ssh-copy-id), then installs
+./deploy.sh                # install
+./deploy.sh status         # or: uninstall
+./deploy.sh -b otherboard -u otheruser status
+```
+
 On the board itself, in `~/navq95_setup`:
 
 ```bash
@@ -34,6 +43,7 @@ Run the installer as the normal user. It asks for the `sudo` password when it ch
 | Path | Purpose |
 | --- | --- |
 | `deploy.ps1` | Windows host: copy to the board and run the installer |
+| `deploy.sh` | Linux host: same as `deploy.ps1` |
 | `install.sh` | Board: runs every script in `modules/` |
 | `modules/10-audio.sh` | Audio output fix |
 | `files/audio/` | ALSA UCM snippet used by the audio module |
