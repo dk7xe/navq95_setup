@@ -132,7 +132,7 @@ PipeWire and WirePlumber are user services, and lingering is off for `user`. The
 | Installer on a copy of the UCM tree | Install, repeated install and uninstall work; uninstall restores the original byte for byte |
 | Permanent install on the board (`deploy.ps1`) | Done; `Built-in Audio Speaker` is the default sink |
 | Sound through PipeWire after install (`test-audio.sh`) | Audible on both channels |
-| Persistence across a reboot | Not yet tested |
+| Persistence across a reboot | Boot announcement heard |
 | Headphones on J12 | Not yet tested |
 | Microphones | Not tested |
 
@@ -187,7 +187,7 @@ systemctl status audio-bootup.service
 journalctl -b -u audio-bootup.service
 ```
 
-Tested without sound output in a temporary folder: install, repeated install, decoding a generated MP3 to the ALSA `null` device, unit verification and uninstall. The service is installed and enabled on `compcom08`. **Not yet confirmed:** playback during a reboot, and how the raised level sounds.
+Tested without sound output in a temporary folder: install, repeated install, decoding a generated MP3 to the ALSA `null` device, unit verification and uninstall. The service is installed and enabled on `compcom08`; the announcement was heard at boot.
 
 ## Audio levels
 
@@ -221,7 +221,7 @@ How it works:
 - The UCM profile gives PipeWire no hardware mixer element, so PipeWire and application volume controls only attenuate in software (100 % = the level from `audio.conf`).
 - `modules/25-audio-config.sh` installs the files, sets the PipeWire output to 100 % and adds `~/.config/wireplumber/main.lua.d/51-navq95-volume.lua` so that new outputs start at 100 %.
 
-Tested silently with a temporary copy of the profile: a PipeWire volume change left the codec levels untouched. **Not yet tested:** the installed result.
+Tested silently with a temporary copy of the profile: a PipeWire volume change left the codec levels untouched. The installed profile was checked: it has no mixer element.
 
 ## References
 
