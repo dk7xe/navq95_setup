@@ -46,6 +46,7 @@ Run the installer as the normal user. It asks for the `sudo` password when it ch
 | `deploy.sh` | Linux host: same as `deploy.ps1` |
 | `install.sh` | Board: runs every script in `modules/` |
 | `modules/10-audio.sh` | Audio output fix |
+| `modules/20-audio-dirs.sh` | Creates `~/audio/audiofiles` on the board; uninstall removes it only if empty |
 | `files/audio/` | ALSA UCM snippet used by the audio module |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 
@@ -133,6 +134,15 @@ PipeWire and WirePlumber are user services, and lingering is off for `user`. The
 ### Open point
 
 The missing playback devices should be reported to the NXP Robotics SDK.
+
+## Audio directories
+
+`modules/20-audio-dirs.sh` creates these directories in the home directory of the installing user:
+
+```text
+~/audio/
+└── audiofiles/
+```
 
 ## References
 
