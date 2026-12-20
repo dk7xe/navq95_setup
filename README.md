@@ -150,6 +150,7 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 │   └── bootup.mp3      played at boot
 ├── apply-levels.sh
 ├── audio.conf           levels for all outputs
+├── play.sh              plays MP3 files at a volume in percent
 └── bootup.sh
 ```
 
@@ -160,7 +161,7 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 `modules/30-boot-audio.sh` installs `bootup.sh`, writes `audio-bootup.service` to `~/audio`, moves it to `/etc/systemd/system/` and enables it. It needs the `sudo` password on the first install.
 
 - The service runs once at boot as `user`, without anyone logging in.
-- `bootup.sh` waits up to 30 s for the sound card, switches the speaker on and plays the file with `mpg123` directly through ALSA (PipeWire only runs after a login).
+- `bootup.sh` waits up to 30 s for the sound card, switches the speaker on and plays the file through `play.sh` (directly on ALSA, since PipeWire only runs after a login).
 - It uses the common [audio levels](#audio-levels).
 - Without `bootup.mp3` it does nothing and reports that in the journal.
 
@@ -196,6 +197,7 @@ Tested without sound output in a temporary folder: install, repeated install, de
 ```bash
 OUTPUT_LEVEL=127     # speaker and headphone volume
 DIGITAL_LEVEL=101    # level before the DAC
+DEFAULT_VOLUME=100   # playback volume in percent
 ```
 
 | Value | ALSA controls | 0 dB | Current | Range |
@@ -222,6 +224,23 @@ How it works:
 - `modules/25-audio-config.sh` installs the files, sets the PipeWire output to 100 % and adds `~/.config/wireplumber/main.lua.d/51-navq95-volume.lua` so that new outputs start at 100 %.
 
 Tested silently with a temporary copy of the profile: a PipeWire volume change left the codec levels untouched. The installed profile was checked: it has no mixer element.
+
+### Playback volume in percent
+
+The levels above set the codec (the reference). On top of them every playback command takes a volume in percent, applied to the audio data, so it does not change the mixer.
+
+| Where | How |
+| --- | --- |
+| Default | `DEFAULT_VOLUME=100` in `/home/user/audio/audio.conf` |
+| Boot sound | constant `BOOT_VOLUME` at the top of `bootup.sh`; empty means default |
+| Any MP3 | `bash ~/audio/play.sh -v 60 bootup.mp3` |
+| Test tone | `bash ~/navq95_setup/test-audio.sh -v 30` |
+
+100 is the loudest value and plays the file unchanged. The scale is linear: 50 % is -6 dB, 25 % is -12 dB, 10 % is -20 dB.
+
+`play.sh` takes names without a path from `audiofiles/`. It plays through PipeWire after a login and directly through ALSA at boot. New commands that play audio should call `play.sh`.
+
+Set `BOOT_VOLUME` in `files/boot-audio/bootup.sh` and deploy; the installer overwrites `bootup.sh` on the board.
 
 ## References
 

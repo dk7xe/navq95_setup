@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Plays audiofiles/bootup.mp3 at boot (started by audio-bootup.service).
-# Plays directly on the codec: PipeWire only runs once a user has logged in.
 set -euo pipefail
+
+# Volume of the boot sound in percent (0-100).
+# Empty: use DEFAULT_VOLUME from audio.conf.
+readonly BOOT_VOLUME=""
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 file="$here/audiofiles/bootup.mp3"
 card="${AUDIO_CARD:-wm8962audionavq}"
-device="${AUDIO_DEVICE:-plughw:CARD=$card}"
 
 if [ ! -f "$file" ]; then
   echo "No boot sound: $file is missing."
@@ -21,7 +23,7 @@ done
 
 amixer -q -c "$card" sset Speaker on
 
-# Common levels for all outputs, see audio.conf.
+# Hardware levels for all outputs, see audio.conf.
 AUDIO_CARD="$card" bash "$here/apply-levels.sh"
 
-mpg123 -q -o alsa -a "$device" "$file"
+exec bash "$here/play.sh" ${BOOT_VOLUME:+-v "$BOOT_VOLUME"} "$file"
