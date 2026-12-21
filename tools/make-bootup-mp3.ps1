@@ -2,7 +2,7 @@
 # robot effect. Speech, effect and MP3 encoding run on the board (no extra
 # software needed on the host). The voice is VOICE from ~/audio/audio.conf.
 param(
-    [string]$Text = "Comp com zero eight. Boot up ready.",
+    [string]$Text = "Nav Q 95. Boot up ready.",
     [string]$Board = "compcom08",
     [string]$User = "user"
 )
