@@ -4,7 +4,7 @@ set -euo pipefail
 
 # Volume of the boot sound in percent (0-100).
 # Empty: use DEFAULT_VOLUME from audio.conf.
-readonly BOOT_VOLUME=""
+readonly BOOT_VOLUME="77"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 file="$here/audiofiles/bootup.mp3"
