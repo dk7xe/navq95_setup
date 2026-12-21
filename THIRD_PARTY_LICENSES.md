@@ -1,0 +1,39 @@
+# Third-party sources and licenses
+
+This repository is licensed under the [BSD 3-Clause License](LICENSE), except as noted below. Checked 2026-12-21.
+
+## Not covered by the BSD license
+
+| File | Reason |
+| --- | --- |
+| `files/boot-audio/audiofiles/bootup.mp3` | Speech output of the Microsoft David Windows voice, processed with `ffmpeg`. Use of the voice output is subject to Microsoft's Windows license terms; no right to redistribute or relicense it has been confirmed. Replace it before publishing the repository. |
+
+## Sources used to write files in this repository
+
+| Source | License | Used for |
+| --- | --- | --- |
+| `ucm2/NXP/wm8962.conf` on the board image (NXP BSP) | No license header in the file; origin not verified. It is not part of the upstream [alsa-ucm-conf](https://github.com/alsa-project/alsa-ucm-conf), which is BSD-3-Clause. | `files/audio/navq95-outputs.conf` follows its structure for the speaker and headphone devices |
+| [ROS 2 documentation](https://github.com/ros2/ros2_documentation), "Ubuntu (deb packages)", (c) Open Robotics and contributors | CC BY 4.0 | Installation steps in `modules/35-ros2.sh`, adapted into a script |
+| `zenoh-router-standalone.service` found on the board, from a separate project | Unknown, no license header seen | `files/ros2/ros2-zenoh-router.service` is a shorter unit with the same ordering and alias |
+| [NXP Robotics documentation](https://github.com/NXP-Robotics/robotics-docs) | Apache-2.0 | Hardware and network facts in `README.md` |
+| [MR-NAVQ95 design files](https://github.com/NXP-Robotics/MR-NAVQ95) (`pinout.yaml`), (c) NXP | Solderpad Hardware License 2.1 | Connector and codec facts in `README.md` |
+| [NXP Robotics SDK](https://github.com/NXP-Robotics/robotics-sdk) | Apache-2.0 | Reference only |
+
+## Software called at run time
+
+These programs and packages are installed on the board and run by the scripts. None of their code is included here, so their licenses do not change the license of this repository.
+
+| Software | License | Source of the statement |
+| --- | --- | --- |
+| alsa-utils (`amixer`, `speaker-test`) | GPL-2.0, LGPL-2.0+ | Board copyright file |
+| mpg123 (`libmpg123`) | LGPL-2.1 | Board copyright file |
+| FFmpeg | LGPL-2.1+, MIT (Expat), BSD; builds can include GPL parts | Board copyright file |
+| eSpeak NG | GPL-3.0 | Upstream `COPYING` |
+| PipeWire | LGPL-2.0+/2.1+, GPL-2.0 parts | Board copyright file |
+| WirePlumber | MIT | Board copyright file |
+| ROS 2 Jazzy (`ros-jazzy-ros-base`) | Apache-2.0 (meta package; its dependencies have their own licenses) | `package.xml` |
+| `rmw_zenoh_cpp` | Apache-2.0, BSD | `package.xml` |
+| `zenoh_cpp_vendor` | Apache-2.0 | `package.xml` |
+| `ros2-apt-source` | Apache-2.0 | Board copyright file |
+
+Standard operating system tools (bash, systemd, OpenSSH, apt and similar) are not listed.

@@ -11,7 +11,9 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [ROS 2 setup](#ros-2-setup)
 - [ROS 2 installation check](#ros-2-installation-check)
 - [ROS 2 workspace](#ros-2-workspace)
+- [M7 to A55 network: open problem](#m7-to-a55-network-open-problem)
 - [References](#references)
+- [License](#license)
 
 ## Quick start
 
@@ -457,8 +459,66 @@ The router launcher `/usr/local/bin/zenoh-router-standalone.sh` takes the domain
 └── src/
 ```
 
+## M7 to A55 network: open problem
+
+Status 2026-12-20, board `compcom08`. Nothing here is part of the installer.
+
+### Goal
+
+Connect PX4 on the Cortex-M7 to ROS 2 on Linux (`rmw_zenoh_cpp`) with Zenoh over the internal Ethernet path.
+
+### Problem
+
+The M7 (`end1` VF 1, VLAN 20) and Linux (`br0.20`) talk through the SJA1110 switch, which hairpins frames on its CPU port. According to the [NXP Ethernet application note](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/application-notes/ethernet/index.html), `br0` only has carrier while at least one `trx` port is linked, and M7 to A55 communication stops when all ports are down. We have no T1 device, so this path cannot be used as documented.
+
+A virtual bridge port gives `br0.20` carrier, but the M7 still gets no reply.
+
+### Initial state
+
+| Item | Value |
+| --- | --- |
+| PX4 | 1.17.0, `1a7a921517`, built 2026-12-09 |
+| PX4 Zenoh | Included, not running (`ZENOH_ENABLE=0`), domain `0`, router `tcp/10.41.10.1:7447` |
+| M7 `eth0` | `10.0.0.2/24`, gateway `10.0.0.1`, MAC `02:04:9f:00:11:00` |
+| Linux | `br0.20` with `192.168.1.1/24`, `br0` without carrier |
+| Kernel | `6.18.37-2.1.0-g523537a55390` |
+
+### What was tested
+
+| Test | Result |
+| --- | --- |
+| VLAN interface `end1.20` for `10.0.0.1/24` | Rejected: `DSA conduit cannot join unknown upper interfaces` |
+| Give Linux its own virtual function (bind VF 0 to `fsl_enetc_vf`) | Bind fails with `I/O error` |
+| Loopback on `end1`, `tcpdump`, ping from the M7 | ARP requests of the M7 are visible on `end1`. No address was set on Linux, so no reply was possible |
+| Dummy interface as bridge port | Not available (`CONFIG_DUMMY` is not set) |
+| `veth` pair as bridge port | `br0.20` is `UP` |
+| M7 set to `192.168.1.2`, ping `192.168.1.1` with `veth` in place | Fails, `sendto` error 101 |
+| Switch and interface counters during that ping | CPU port +5 broadcasts in and +5 back, `end1` receives 5 frames, `br0.20` receives none |
+
+So the switch returns the frames to Linux, and they are lost between `end1` and `br0.20`. Loopback on `end1` was off for the last two tests.
+
+**Likely cause (not verified in the driver source):** the switch driver assigns returning frames to a forwarding `trx` port in VLAN 20 and drops them if there is none.
+
+### Not tested
+
+- A real T1 device on a `trx` port.
+- A T1 cable from `trx5` to `trx6`, with `trx6` removed from the bridge first (avoids a loop) and one PHY set to master, the other to slave.
+- Zenoh itself between PX4 and the router.
+
+### Alternative
+
+MAVROS on the existing `mavlink-router` provides PX4 data as ROS topics without this network path (not tested).
+
+### Temporary changes on the board
+
+Lost at reboot: the `veth` pair `carrier0`/`carrier1` (remove with `sudo ip link del carrier0`) and the M7 address `192.168.1.2`.
+
 ## References
 
 - [NavQ95 documentation](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/index.html)
 - [NXP Robotics SDK](https://github.com/NXP-Robotics/robotics-sdk)
 - [MR-NAVQ95 design files](https://github.com/NXP-Robotics/MR-NAVQ95)
+
+## License
+
+BSD 3-Clause, see [LICENSE](LICENSE). Exception: `bootup.mp3`. Sources used and the licenses of the tools are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
