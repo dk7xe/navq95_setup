@@ -14,15 +14,31 @@ own_unit=/etc/systemd/system/ros2-zenoh-router.service
 other_unit=zenoh-router-standalone.service
 dropin=/etc/systemd/system/$other_unit.d/10-navq95-domain.conf
 
-# Trailing digits of the host name without leading zeros (compcom08 -> 8):
-# ROS rejects "08" and "09".
-default_domain() {
+# Sets $domain: the trailing digits of the host name without leading zeros
+# (compcom08 -> 8, ROS rejects "08" and "09"). Without a usable number the user
+# is asked.
+choose_domain() {
   local host num
   host="$(hostname -s)"
   num="${host##*[!0-9]}"
-  num=$((10#${num:-0}))
-  [ "$num" -le 232 ] || num=0
-  echo "$num"
+  if [ -n "$num" ] && [ "${#num}" -le 6 ] && [ "$((10#$num))" -le 232 ]; then
+    domain=$((10#$num))
+    return 0
+  fi
+
+  echo "Host name '$host' does not end in a usable domain ID."
+  while true; do
+    printf 'ROS_DOMAIN_ID (0-232): ' >&2
+    if ! read -r num; then
+      echo "No input. Run the installer in a terminal to enter the domain ID." >&2
+      exit 1
+    fi
+    if [[ "$num" =~ ^[0-9]{1,3}$ ]] && [ "$((10#$num))" -le 232 ]; then
+      domain=$((10#$num))
+      return 0
+    fi
+    echo "Please enter a whole number from 0 to 232." >&2
+  done
 }
 
 installed() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
@@ -77,7 +93,7 @@ write_env() {
 # ROS 2 environment (navq95_setup). Your changes here are kept.
 source /opt/ros/jazzy/setup.bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
-export ROS_DOMAIN_ID=$(default_domain)
+export ROS_DOMAIN_ID=$domain
 [ -f "\$HOME/ros2_ws/install/setup.bash" ] && source "\$HOME/ros2_ws/install/setup.bash"
 EOF
   fi
@@ -122,6 +138,8 @@ setup_router() {
 
 case "${1:-}" in
   install)
+    # Ask before the long part starts. An existing environment file keeps its ID.
+    [ -e "$env_file" ] || choose_domain
     install_packages
     write_env
     setup_router

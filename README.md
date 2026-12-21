@@ -426,7 +426,7 @@ A variant name that contains a space needs quotes in `audio.conf`.
 
 1. **Packages (Debian packages, ROS-Base variant):** `ros-jazzy-ros-base`, plus `ros-jazzy-rmw-zenoh-cpp` and `ros-dev-tools`. Missing ones are installed following the [official guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html): UTF-8 locale, `universe` and `ros2-apt-source`, `apt update`, `apt upgrade` (asks first), install. This needs internet access on the board. The desktop variant is not installed.
 2. **Environment:** `~/.config/navq95/ros2.env.sh` sources ROS and the workspace and sets `RMW_IMPLEMENTATION=rmw_zenoh_cpp` and `ROS_DOMAIN_ID`. `~/.bashrc` loads it in interactive shells. An existing file is kept.
-3. **Domain ID:** the trailing digits of the host name without leading zeros (`compcom08` gives `8`).
+3. **Domain ID:** the trailing digits of the host name without leading zeros (`compcom08` gives `8`). If the name does not end in a number from 0 to 232, the installer asks for the ID; without a terminal it stops with a message. An existing `ros2.env.sh` keeps its ID, so to choose again delete that file and run the installer. The ROS 2 documentation recommends 0 to 101.
 4. **Zenoh router:** if `zenoh-router-standalone.service` (from another project) exists, a drop-in only sets its `ROS_DOMAIN_ID`. Otherwise `ros2-zenoh-router.service` is installed.
 
 Uninstall removes the configuration, not the ROS packages.
