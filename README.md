@@ -183,7 +183,7 @@ scp bootup.mp3 user@compcom08:audio/audiofiles/
 
 #### The siren `siren.mp3`
 
-A tone that rises and falls between 450 and 1500 Hz, four times 4 s. The installer copies it like the other shipped MP3 files. It is computed by `ffmpeg` (`tools/make-siren-mp3.sh`, run on the board).
+A tone that rises and falls between 1000 and 2000 Hz, four times 4 s. The installer copies it like the other shipped MP3 files. It is computed by `ffmpeg` (`tools/make-siren-mp3.sh`, run on the board).
 
 ```bash
 bash ~/audio/play.sh siren.mp3
