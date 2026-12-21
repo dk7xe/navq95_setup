@@ -155,7 +155,8 @@ All audio files used by the project are **MP3** files in `/home/user/audio/audio
 ```text
 /home/user/audio/
 ├── audiofiles/
-│   └── bootup.mp3      played at boot
+│   ├── bootup.mp3      played at boot
+│   └── siren.mp3       rising and falling tone, 16 s
 ├── apply-levels.sh
 ├── audio.conf           levels for all outputs
 ├── play.sh              plays MP3 files at a volume in percent
@@ -178,6 +179,14 @@ To add the sound, either put `bootup.mp3` into `files/boot-audio/audiofiles/` be
 
 ```bash
 scp bootup.mp3 user@compcom08:audio/audiofiles/
+```
+
+#### The siren `siren.mp3`
+
+A tone that rises and falls between 500 and 1200 Hz, four times 4 s. The installer copies it like the other shipped MP3 files. It is computed by `ffmpeg` (`tools/make-siren-mp3.sh`, run on the board).
+
+```bash
+bash ~/audio/play.sh siren.mp3
 ```
 
 #### The shipped `bootup.mp3`
