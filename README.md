@@ -11,7 +11,8 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [ROS 2 setup](#ros-2-setup)
 - [ROS 2 installation check](#ros-2-installation-check)
 - [ROS 2 workspace](#ros-2-workspace)
-- [M7 to A55 network: open problem](#m7-to-a55-network-open-problem)
+- [MAVROS](#mavros)
+- [M7 to A55 network without a T1 device](#m7-to-a55-network-without-a-t1-device)
 - [References](#references)
 - [License](#license)
 
@@ -45,6 +46,8 @@ bash test-audio.sh         # audible 440 Hz tone, left then right
 
 Run the installer as the normal user. It asks for the `sudo` password when it changes system files, and it is safe to run again.
 
+Tested on one board (`compcom08`) with the image it came with. **Not tested:** the installation on a freshly flashed board, the headphone output and the microphones.
+
 ## Repository contents
 
 | Path | Purpose |
@@ -62,6 +65,8 @@ Run the installer as the normal user. It asks for the `sudo` password when it ch
 | `modules/40-ros2-ws.sh` | Creates the [ROS 2 workspace](#ros-2-workspace) |
 | `modules/45-mavros.sh`, `files/mavros/` | [MAVROS](#mavros) for PX4 |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
+| `tools/make-bootup-mp3.ps1`, `tools/make-siren-mp3.sh` | Create the shipped sounds |
+| `tools/m7link.sh` | [Network link to the M7 without a T1 device](#m7-to-a55-network-without-a-t1-device), not run by the installer |
 
 To add a step, create `modules/NN-name.sh` that accepts `install`, `status` and `uninstall`, and document it in this file.
 
@@ -443,11 +448,11 @@ Uninstall removes the configuration, not the ROS packages.
 
 Scripts and `ssh host command` calls do not read `~/.bashrc` that far; they must source `~/.config/navq95/ros2.env.sh` themselves.
 
-**Not yet tested:** the run on the board, and a package installation on a fresh image.
+The module has been run on `compcom08`, where ROS 2 was already installed. **Not tested:** the package installation on a fresh image.
 
 ## ROS 2 installation check
 
-Checked 2026-12-20 on `compcom08`.
+State of `compcom08` on 2026-12-20, **before** `modules/35-ros2.sh` was run. The module sets up the login shells and gives the router domain `8`.
 
 | Item | Result |
 | --- | --- |
@@ -481,6 +486,8 @@ bash ~/mavros/mavros.sh                 # by hand, only while the service is sto
 ```
 
 It connects to the UDP server of `mavlink-router` on port 10000 (`udp://:14540@127.0.0.1:10000`); QGroundControl connects over TCP (port 5760). The router configuration is not changed. It needs no network link to the M7.
+
+Tested on `compcom08`: the service starts at boot and `/mavros/state` reports `connected: true`. PX4 was not calibrated, so sensor and attitude values were not checked.
 
 ## M7 to A55 network without a T1 device
 

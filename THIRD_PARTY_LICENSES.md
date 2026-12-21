@@ -6,6 +6,8 @@ This repository is licensed under the [BSD 3-Clause License](LICENSE). Checked 2
 
 `files/boot-audio/audiofiles/bootup.mp3` is speech computed by eSpeak NG (GPL-3.0) and processed with `ffmpeg` (`tools/make-bootup-mp3.ps1`). It contains no eSpeak NG program code; per the [GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html#GPLOutput), the output of a GPL program is in general not covered by the GPL. This is not legal advice. Versions of this file in earlier commits were made with a Microsoft Windows voice and are not covered by the BSD license.
 
+`files/boot-audio/audiofiles/siren.mp3` is computed by `ffmpeg` from a formula (`tools/make-siren-mp3.sh`); no recording is used.
+
 ## Sources used to write files in this repository
 
 | Source | License | Used for |
@@ -34,5 +36,9 @@ These programs and packages are installed on the board and run by the scripts. N
 | `zenoh_cpp_vendor` | Apache-2.0 | `package.xml` |
 | MAVROS (`ros-jazzy-mavros`, `ros-jazzy-mavros-extras`) | GPL-3.0, LGPL-3.0 or BSD (triple-licensed) | Upstream `LICENSE.md` |
 | `ros2-apt-source` | Apache-2.0 | Board copyright file |
+| `mavlink-router` | Apache-2.0 | Upstream `LICENSE` |
+| GeographicLib tools | MIT (Expat) | Board copyright file |
+
+`modules/45-mavros.sh` downloads GeographicLib model data (geoid EGM96, gravity EGM96, magnetic EMM2015) with the MAVROS script at install time. The data is not included in this repository; its terms have not been checked.
 
 Standard operating system tools (bash, systemd, OpenSSH, apt and similar) are not listed.
