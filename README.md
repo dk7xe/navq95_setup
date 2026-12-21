@@ -462,10 +462,13 @@ The router launcher `/usr/local/bin/zenoh-router-standalone.sh` takes the domain
 
 ## MAVROS
 
-ROS 2 access to PX4 is done with MAVROS over MAVLink (decided 2026-12-21; PX4 Zenoh is not pursued for now, see below). `modules/45-mavros.sh` installs `ros-jazzy-mavros`, `ros-jazzy-mavros-extras`, the GeographicLib data (downloaded by the MAVROS script) and `~/mavros/mavros.sh`.
+ROS 2 access to PX4 is done with MAVROS over MAVLink (decided 2026-12-21; PX4 Zenoh is not pursued for now, see below). `modules/45-mavros.sh` installs `ros-jazzy-mavros`, `ros-jazzy-mavros-extras`, the GeographicLib data (downloaded by the MAVROS script), `~/mavros/mavros.sh` and the service `mavros-bootup.service`, which starts MAVROS at boot and restarts it if it ends.
 
 ```bash
-bash ~/mavros/mavros.sh        # Ctrl+C to stop
+systemctl status mavros-bootup          # state
+journalctl -u mavros-bootup -f          # log
+sudo systemctl stop mavros-bootup       # stop until the next boot
+bash ~/mavros/mavros.sh                 # by hand, only while the service is stopped
 ```
 
 It connects to the UDP server of `mavlink-router` on port 10000 (`udp://:14540@127.0.0.1:10000`); QGroundControl connects over TCP (port 5760). The router configuration is not changed. It needs no network link to the M7.

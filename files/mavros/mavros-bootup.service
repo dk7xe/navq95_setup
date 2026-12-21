@@ -1,0 +1,16 @@
+[Unit]
+Description=MAVROS for PX4
+Wants=network.target mavlink-router.service
+After=network.target mavlink-router.service zenoh-router-standalone.service ros2-zenoh-router.service
+
+[Service]
+User=@USER@
+ExecStart=/usr/bin/bash @MAVROS_DIR@/mavros.sh
+# ros2 launch shuts its nodes down on SIGINT.
+KillSignal=SIGINT
+TimeoutStopSec=20
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
