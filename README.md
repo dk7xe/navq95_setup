@@ -187,7 +187,7 @@ It says "compcom08 boot up ready" in a tinny computer voice (3.8 s, 48 kHz stere
 powershell -ExecutionPolicy Bypass -File .\tools\make-bootup-mp3.ps1
 ```
 
-The script speaks the text with eSpeak NG on the board, using `VOICE` from `~/audio/audio.conf` (the shipped file: `en-gb+robosoft`), then applies a robot and tin-can effect and encodes the MP3 with `ffmpeg`. Use `-Text` for another sentence. The installer does not overwrite an existing file on the board, so copy a regenerated file with `scp`.
+The script speaks the text with eSpeak NG on the board, using `VOICE` from `~/audio/audio.conf` on the board (the shipped file was made with `en-gb+robosoft`; the default in this repository is `en-us`), then applies a robot and tin-can effect and encodes the MP3 with `ffmpeg`. Use `-Text` for another sentence. The installer does not overwrite an existing file on the board, so copy a regenerated file with `scp`.
 
 Check after a reboot:
 
