@@ -468,7 +468,7 @@ ROS 2 access to PX4 is done with MAVROS over MAVLink (decided 2026-12-21; PX4 Ze
 bash ~/mavros/mavros.sh        # Ctrl+C to stop
 ```
 
-It connects to the TCP server of `mavlink-router` (`tcp://127.0.0.1:5760`); the router configuration is not changed. It needs no network link to the M7.
+It connects to the UDP server of `mavlink-router` on port 10000 (`udp://:14540@127.0.0.1:10000`); QGroundControl connects over TCP (port 5760). The router configuration is not changed. It needs no network link to the M7.
 
 ## M7 to A55 network without a T1 device
 
