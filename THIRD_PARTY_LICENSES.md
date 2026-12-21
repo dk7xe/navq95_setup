@@ -32,6 +32,7 @@ These programs and packages are installed on the board and run by the scripts. N
 | ROS 2 Jazzy (`ros-jazzy-ros-base`) | Apache-2.0 (meta package; its dependencies have their own licenses) | `package.xml` |
 | `rmw_zenoh_cpp` | Apache-2.0, BSD | `package.xml` |
 | `zenoh_cpp_vendor` | Apache-2.0 | `package.xml` |
+| MAVROS (`ros-jazzy-mavros`, `ros-jazzy-mavros-extras`) | GPL-3.0, LGPL-3.0 or BSD (triple-licensed) | Upstream `LICENSE.md` |
 | `ros2-apt-source` | Apache-2.0 | Board copyright file |
 
 Standard operating system tools (bash, systemd, OpenSSH, apt and similar) are not listed.

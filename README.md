@@ -60,6 +60,7 @@ Run the installer as the normal user. It asks for the `sudo` password when it ch
 | `files/boot-audio/` | `bootup.sh`, `audio-bootup.service` and MP3 files to ship |
 | `modules/35-ros2.sh`, `files/ros2/` | [ROS 2 setup](#ros-2-setup) with Zenoh |
 | `modules/40-ros2-ws.sh` | Creates the [ROS 2 workspace](#ros-2-workspace) |
+| `modules/45-mavros.sh`, `files/mavros/` | [MAVROS](#mavros) for PX4 |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 
 To add a step, create `modules/NN-name.sh` that accepts `install`, `status` and `uninstall`, and document it in this file.
@@ -458,6 +459,16 @@ The router launcher `/usr/local/bin/zenoh-router-standalone.sh` takes the domain
 /home/user/ros2_ws/
 └── src/
 ```
+
+## MAVROS
+
+ROS 2 access to PX4 is done with MAVROS over MAVLink (decided 2026-12-21; PX4 Zenoh is not pursued for now, see below). `modules/45-mavros.sh` installs `ros-jazzy-mavros`, `ros-jazzy-mavros-extras`, the GeographicLib data (downloaded by the MAVROS script) and `~/mavros/mavros.sh`.
+
+```bash
+bash ~/mavros/mavros.sh        # Ctrl+C to stop
+```
+
+It connects to the TCP server of `mavlink-router` (`tcp://127.0.0.1:5760`); the router configuration is not changed. It needs no network link to the M7.
 
 ## M7 to A55 network without a T1 device
 
