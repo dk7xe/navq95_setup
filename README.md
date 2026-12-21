@@ -459,59 +459,25 @@ The router launcher `/usr/local/bin/zenoh-router-standalone.sh` takes the domain
 └── src/
 ```
 
-## M7 to A55 network: open problem
+## M7 to A55 network without a T1 device
 
-Status 2026-12-20, board `compcom08`. Nothing here is part of the installer.
+Status 2026-12-21, board `compcom08`. Not part of the installer.
 
-### Goal
-
-Connect PX4 on the Cortex-M7 to ROS 2 on Linux (`rmw_zenoh_cpp`) with Zenoh over the internal Ethernet path.
-
-### Problem
-
-The M7 (`end1` VF 1, VLAN 20) and Linux (`br0.20`) talk through the SJA1110 switch, which hairpins frames on its CPU port. According to the [NXP Ethernet application note](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/application-notes/ethernet/index.html), `br0` only has carrier while at least one `trx` port is linked, and M7 to A55 communication stops when all ports are down. We have no T1 device, so this path cannot be used as documented.
-
-A virtual bridge port gives `br0.20` carrier, but the M7 still gets no reply.
-
-### Initial state
+The NXP design needs a link on a `trx` port: `br0.20` has no carrier otherwise. `tools/m7link.sh` works around that: `tc` redirects the frames of the M7 from `end1` to a virtual interface `m7br0.20` (VLAN 20) and sends the replies back out on `end1`.
 
 | Item | Value |
 | --- | --- |
-| PX4 | 1.17.0, `1a7a921517`, built 2026-12-09 |
-| PX4 Zenoh | Included, not running (`ZENOH_ENABLE=0`), domain `0`, router `tcp/10.41.10.1:7447` |
-| M7 `eth0` | `10.0.0.2/24`, gateway `10.0.0.1`, MAC `02:04:9f:00:11:00` |
-| Linux | `br0.20` with `192.168.1.1/24`, `br0` without carrier |
-| Kernel | `6.18.37-2.1.0-g523537a55390` |
+| Linux | `10.0.0.10/24` on `m7br0.20` |
+| M7 (PX4) | `10.0.0.2/24`, unchanged |
+| Lasts | until `down` or a reboot |
 
-### What was tested
+```bash
+sudo bash m7link.sh up      # or: down
+```
 
-| Test | Result |
-| --- | --- |
-| VLAN interface `end1.20` for `10.0.0.1/24` | Rejected: `DSA conduit cannot join unknown upper interfaces` |
-| Give Linux its own virtual function (bind VF 0 to `fsl_enetc_vf`) | Bind fails with `I/O error` |
-| Loopback on `end1`, `tcpdump`, ping from the M7 | ARP requests of the M7 are visible on `end1`. No address was set on Linux, so no reply was possible |
-| Dummy interface as bridge port | Not available (`CONFIG_DUMMY` is not set) |
-| `veth` pair as bridge port | `br0.20` is `UP` |
-| M7 set to `192.168.1.2`, ping `192.168.1.1` with `veth` in place | Fails, `sendto` error 101 |
-| Switch and interface counters during that ping | CPU port +5 broadcasts in and +5 back, `end1` receives 5 frames, `br0.20` receives none |
+Remove the link before using a T1 device, it takes all M7 frames away from `br0.20`.
 
-So the switch returns the frames to Linux, and they are lost between `end1` and `br0.20`. Loopback on `end1` was off for the last two tests.
-
-**Likely cause (not verified in the driver source):** the switch driver assigns returning frames to a forwarding `trx` port in VLAN 20 and drops them if there is none.
-
-### Not tested
-
-- A real T1 device on a `trx` port.
-- A T1 cable from `trx5` to `trx6`, with `trx6` removed from the bridge first (avoids a loop) and one PHY set to master, the other to slave.
-- Zenoh itself between PX4 and the router.
-
-### Alternative
-
-MAVROS on the existing `mavlink-router` provides PX4 data as ROS topics without this network path (not tested).
-
-### Temporary changes on the board
-
-Lost at reboot: the `veth` pair `carrier0`/`carrier1` (remove with `sudo ip link del carrier0`) and the M7 address `192.168.1.2`.
+**PX4 Zenoh load:** with the default topic list (17 publishers, 26 subscribers) PX4 has 1.7 kB of 416 kB RAM free (148 kB without Zenoh). Its console can then not start commands any more, and only a reboot helps. CPU load could not be measured (22 % without Zenoh). Measured before the PX4 basic setup was done. Do not fly with this configuration; a reduced topic list has not been tested. PX4 publishes in ROS domain 0; the router address is stored in `/px4/zenoh/net.txt`.
 
 ## References
 
