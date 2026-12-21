@@ -24,7 +24,7 @@ done
 # Right after a login the audio services may still be starting.
 if [ "$device" = pipewire ]; then
   for _ in $(seq 15); do
-    wpctl status | grep -q "Built-in Audio .*\[vol" && break
+    wpctl status | grep "Built-in Audio .*\[vol" >/dev/null && break
     sleep 1
   done
 fi

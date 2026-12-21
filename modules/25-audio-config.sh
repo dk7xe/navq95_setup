@@ -23,7 +23,7 @@ case "${1:-}" in
     install -m 0644 "$src/51-navq95-volume.lua" "$wp_file"
     systemctl --user restart wireplumber
     for _ in $(seq 15); do
-      wpctl status | grep -q 'Built-in Audio .*\[vol' && break
+      wpctl status | grep 'Built-in Audio .*\[vol' >/dev/null && break
       sleep 1
     done
     # A volume stored earlier by WirePlumber would otherwise stay in effect.

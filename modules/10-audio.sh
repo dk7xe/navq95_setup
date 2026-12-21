@@ -77,7 +77,7 @@ status() {
     # Right after an SSH login the audio services are still starting and only
     # show "Dummy Output"; give them up to 15 s to find the card.
     for _ in $(seq 15); do
-      wpctl status | grep -q 'Built-in Audio .*\[vol' && break
+      wpctl status | grep 'Built-in Audio .*\[vol' >/dev/null && break
       sleep 1
     done
     wpctl status | sed -n '/^Audio/,/^Video/p' | sed -n '/Sinks:/,/Sources:/p'

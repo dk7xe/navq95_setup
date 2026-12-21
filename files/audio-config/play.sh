@@ -42,7 +42,7 @@ if [ -n "${AUDIO_DEVICE:-}" ]; then
 elif [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/pipewire-0" ]; then
   device=pipewire
   for _ in $(seq 15); do
-    wpctl status | grep -q 'Built-in Audio .*\[vol' && break
+    wpctl status | grep 'Built-in Audio .*\[vol' >/dev/null && break
     sleep 1
   done
 else
