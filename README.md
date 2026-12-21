@@ -112,6 +112,17 @@ Hardware data is taken from `pinout.yaml` and the hardware manual, not checked a
 
 Set of two mini speakers, brand Medrialife: 3 W, 4 Ohm, JST PH2.0 connector ([product page](https://www.amazon.de/dp/B0GKVWKKBV)). Data as stated by the seller. J2 delivers 2 x 1 W according to the hardware data above, less than the rating of the speakers.
 
+**The connectors have to be prepared before installation.** Each speaker comes with its own plug for a single connection, while J2 is one 4 pin connector for both. Connect them as follows, for example by moving the contacts into one 4 pin JST-PH housing:
+
+| J2 pin | Signal | Speaker wire |
+| --- | --- | --- |
+| 1 | L+ | left, plus |
+| 2 | L- | left, minus |
+| 3 | R- | right, **minus** |
+| 4 | R+ | right, **plus** |
+
+The right channel has the reverse order of the left one. Do not connect any speaker wire to ground.
+
 With these speakers, low tones crackle. Signal tones from 1000 Hz up sound clean, which is why `siren.mp3` starts there.
 
 ### Problem
