@@ -66,7 +66,7 @@ Tested on one board (`compcom08`) with the image it came with. **Not tested:** t
 | `modules/40-ros2-ws.sh` | Creates the [ROS 2 workspace](#ros-2-workspace) |
 | `modules/45-mavros.sh`, `files/mavros/` | [MAVROS](#mavros) for PX4 |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
-| `documentation/` | Further documentation; pictures and videos in `documentation/media/` |
+| `docs/` | Further documentation; pictures and videos in `docs/media/` |
 | `tools/make-bootup-mp3.ps1`, `tools/make-siren-mp3.sh` | Create the shipped sounds |
 | `tools/m7link.sh` | [Network link to the M7 without a T1 device](#m7-to-a55-network-without-a-t1-device), not run by the installer |
 
