@@ -242,6 +242,12 @@ journalctl -b -u audio-bootup.service
 
 Tested without sound output in a temporary folder: install, repeated install, decoding a generated MP3 to the ALSA `null` device, unit verification and uninstall. The service is installed and enabled on `compcom08`; the announcement was heard at boot.
 
+#### Video: boot sound on the board
+
+[![Video: the board playing its boot sound over the two speakers](docs/media/navq95-bootup-preview.jpg)](docs/media/navq95-bootup.mp4)
+
+Click the picture to open the video (5 s, 5 MB).
+
 ## Audio levels
 
 **All audio outputs use the same levels**, set in one file on the board: **`/home/user/audio/audio.conf`** (default in the repository: `files/audio-config/audio.conf`).
