@@ -204,7 +204,7 @@ Tested without sound output in a temporary folder: install, repeated install, de
 
 ```bash
 OUTPUT_LEVEL=127     # speaker and headphone volume
-DIGITAL_LEVEL=101    # level before the DAC
+DIGITAL_LEVEL=104    # level before the DAC
 DEFAULT_VOLUME=100   # playback volume in percent
 VOICE=en-us          # voice for say.sh
 ```
@@ -212,7 +212,7 @@ VOICE=en-us          # voice for say.sh
 | Value | ALSA controls | 0 dB | Current | Range |
 | --- | --- | --- | --- | --- |
 | `OUTPUT_LEVEL` | `Speaker Volume`, `Headphone Volume` | 121 | 127 = +6 dB | 0 to 127, 1 dB per step near the top |
-| `DIGITAL_LEVEL` | `Digital Playback Volume` | 96 | 101 = +3.75 dB | 0 to 127, 0.75 dB per step |
+| `DIGITAL_LEVEL` | `Digital Playback Volume` | 96 | 104 = +6 dB | 0 to 127, 0.75 dB per step |
 
 After editing the file on the board, apply it:
 
