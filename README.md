@@ -123,6 +123,8 @@ Set of two mini speakers, brand Medrialife: 3 W, 4 Ohm, JST PH2.0 connector ([pr
 
 J2 has no ground pin: each speaker goes between its own minus and plus pin, never to ground. The right channel has the reverse order of the left one, so two plugs with the same wire order give one speaker reversed polarity. That does not harm the outputs, but the channels then play out of phase.
 
+Checked 2026-12-21 against the design files (netlist of the IO board `97013_A1` and `pinout.yaml`): the table above is correct, `+ - - +`. The figure `io-J2.svg` in the online documentation differs for the left channel (pin 1 "Left -", pin 2 "Left +"). Not measured on the board.
+
 With these speakers, low tones crackle. Signal tones from 1000 Hz up sound clean, which is why `siren.mp3` starts there.
 
 ### Problem
