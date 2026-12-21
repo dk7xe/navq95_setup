@@ -112,7 +112,11 @@ Hardware data is taken from `pinout.yaml` and the hardware manual, not checked a
 
 Set of two mini speakers, brand Medrialife: 3 W, 4 Ohm, JST PH2.0 connector ([product page](https://www.amazon.de/dp/B0GKVWKKBV)). Data as stated by the seller. J2 delivers 2 x 1 W according to the hardware data above, less than the rating of the speakers.
 
-**The connectors have to be prepared before installation,** because each plug of this set is made for a single connection, while J2 is one 4 pin JST-PH connector for both speakers. The contacts do not have to be moved. See [IO J2 SPKR in the NXP documentation](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/user-manual/hardware.html#io-j2-spkr); it names a set with a ready made 4 pin plug (Adafruit 1669) as fitting directly.
+**The connectors have to be prepared before installation,** because each plug of this set is made for a single connection, while J2 is one 4 pin JST-PH connector for both speakers. See [IO J2 SPKR in the NXP documentation](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/user-manual/hardware.html#io-j2-spkr); it names a set with a ready made 4 pin plug (Adafruit 1669) as fitting directly. Three steps:
+
+1. Grind down the sides of the two plugs that face each other, so that they fit next to each other.
+2. Remove the locking noses of the plugs.
+3. Repin so that the wires are red, black, black, red from pin 1 to pin 4 (`+ - - +`).
 
 | J2 pin | Signal |
 | --- | --- |
@@ -120,6 +124,10 @@ Set of two mini speakers, brand Medrialife: 3 W, 4 Ohm, JST PH2.0 connector ([pr
 | 2 | L- |
 | 3 | R- |
 | 4 | R+ |
+
+![Two prepared speaker plugs in J2 of the IO board](docs/media/navq95-j2-speaker-plugs.jpg)
+
+The prepared plugs in J2. The "4" next to the connector marks pin 4.
 
 J2 has no ground pin: each speaker goes between its own minus and plus pin, never to ground. The right channel has the reverse order of the left one, so two plugs with the same wire order give one speaker reversed polarity. That does not harm the outputs, but the channels then play out of phase.
 
