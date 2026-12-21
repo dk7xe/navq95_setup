@@ -14,6 +14,7 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [MAVROS](#mavros)
 - [M7 to A55 network without a T1 device](#m7-to-a55-network-without-a-t1-device)
 - [References](#references)
+- [Contributors](#contributors)
 - [License](#license)
 
 ## Quick start
@@ -514,6 +515,11 @@ Remove the link before using a T1 device, it takes all M7 frames away from `br0.
 - [NavQ95 documentation](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/index.html)
 - [NXP Robotics SDK](https://github.com/NXP-Robotics/robotics-sdk)
 - [MR-NAVQ95 design files](https://github.com/NXP-Robotics/MR-NAVQ95)
+
+## Contributors
+
+- dk7xe - Gerald Peklar (author, copyright holder)
+- Claude (Anthropic), AI assistant: co-wrote scripts and documentation
 
 ## License
 
