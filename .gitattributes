@@ -3,3 +3,8 @@
 *.service text eol=lf
 *.mp3 binary
 *.lua text eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.mp4 binary
+*.mov binary
