@@ -108,6 +108,12 @@ Recorded 2026-12-20.
 
 Hardware data is taken from `pinout.yaml` and the hardware manual, not checked against the schematic.
 
+### Speakers used
+
+Set of two mini speakers, brand Medrialife: 3 W, 4 Ohm, JST PH2.0 connector ([product page](https://www.amazon.de/dp/B0GKVWKKBV)). Data as stated by the seller. J2 delivers 2 x 1 W according to the hardware data above, less than the rating of the speakers.
+
+With these speakers, low tones crackle. Signal tones from 1000 Hz up sound clean, which is why `siren.mp3` starts there.
+
 ### Problem
 
 PipeWire 1.6.8 listed only `Dummy Output` as a sink, so application audio was silent. ALSA had the card with a playback device.
