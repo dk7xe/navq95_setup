@@ -112,16 +112,16 @@ Hardware data is taken from `pinout.yaml` and the hardware manual, not checked a
 
 Set of two mini speakers, brand Medrialife: 3 W, 4 Ohm, JST PH2.0 connector ([product page](https://www.amazon.de/dp/B0GKVWKKBV)). Data as stated by the seller. J2 delivers 2 x 1 W according to the hardware data above, less than the rating of the speakers.
 
-**The connectors have to be prepared before installation.** Each speaker comes with its own plug for a single connection, while J2 is one 4 pin connector for both. Connect them as follows, for example by moving the contacts into one 4 pin JST-PH housing:
+**The connectors have to be prepared before installation,** because each plug of this set is made for a single connection, while J2 is one 4 pin JST-PH connector for both speakers. The contacts do not have to be moved. See [IO J2 SPKR in the NXP documentation](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/user-manual/hardware.html#io-j2-spkr); it names a set with a ready made 4 pin plug (Adafruit 1669) as fitting directly.
 
-| J2 pin | Signal | Speaker wire |
-| --- | --- | --- |
-| 1 | L+ | left, plus |
-| 2 | L- | left, minus |
-| 3 | R- | right, **minus** |
-| 4 | R+ | right, **plus** |
+| J2 pin | Signal |
+| --- | --- |
+| 1 | L+ |
+| 2 | L- |
+| 3 | R- |
+| 4 | R+ |
 
-The right channel has the reverse order of the left one. Do not connect any speaker wire to ground.
+J2 has no ground pin: each speaker goes between its own minus and plus pin, never to ground. The right channel has the reverse order of the left one, so two plugs with the same wire order give one speaker reversed polarity. That does not harm the outputs, but the channels then play out of phase.
 
 With these speakers, low tones crackle. Signal tones from 1000 Hz up sound clean, which is why `siren.mp3` starts there.
 
