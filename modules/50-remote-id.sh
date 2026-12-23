@@ -6,7 +6,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo=https://github.com/dk7xe/RemoteIDTransmitter.git
-commit=dd8772266d86ecec759d3f9c24251da12cb9b065
+commit=4b1ee1be0429f817611e32f5b968fa3e3bf4621a
 mavsdk_deb=libmavsdk-dev_3.12.0_debian12_arm64.deb
 mavsdk_url="https://github.com/mavlink/MAVSDK/releases/download/v3.12.0/$mavsdk_deb"
 mavsdk_sha=dc19000c30ec38462216a8e58d73d6b243f70371407c3ff12158bb6f6e713aab
