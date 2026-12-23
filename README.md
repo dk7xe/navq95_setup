@@ -574,9 +574,9 @@ Check the rules of your country before flying. Neither ARK nor this repository g
 | Module with `sudo` replaced by a dummy | Question, input checks and build work |
 | Autostart at boot | Not tested |
 
-### Known problem
+### Stall fixed
 
-With `bluetoothd` active, the transmitter logs `Wrong opcode` and `Timed out` messages, sends far fewer Bluetooth commands than its 200 ms loop implies and may not stop on `SIGINT`. The preinstalled, unmodified program showed the same kind of messages. The read of the response blocked without a time limit. The installer now builds a commit with a `poll()` time limit ([branch `fix/response-timeout`](https://github.com/dk7xe/RemoteIDTransmitter/tree/fix/response-timeout)); a longer run with it has not been measured yet.
+With `bluetoothd` active, the transmitter logs `Wrong opcode` and `Timed out` messages, sends far fewer Bluetooth commands than its 200 ms loop implies and may not stop on `SIGINT`. The preinstalled, unmodified program showed the same kind of messages. The read of the response blocked without a time limit. The installer now builds a commit with a `poll()` time limit ([branch `fix/response-timeout`](https://github.com/dk7xe/RemoteIDTransmitter/tree/fix/response-timeout)); measured over 5 minutes on 2026-12-23 it sent about 38 HCI commands per second without a restart, and the data was received continuously. About 2 timeouts per second remain in the log.
 
 ## References
 
