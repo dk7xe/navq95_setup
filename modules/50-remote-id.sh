@@ -16,6 +16,63 @@ config="$HOME/.config/ark/rid-transmitter/config.toml"
 service=remote-id-bootup.service
 unit="/etc/systemd/system/$service"
 
+
+# Yes or no: REMOTE_ID=yes|no, else ask, else keep the current state.
+want_remote_id() {
+  local answer default=no hint="y/N"
+  if [ -e "$unit" ]; then default=yes hint="Y/n"; fi
+  case "${REMOTE_ID:-}" in
+    yes) return 0 ;;
+    no) return 1 ;;
+    "") ;;
+    *) echo "REMOTE_ID must be yes or no" >&2; exit 2 ;;
+  esac
+  if [ -t 0 ]; then
+    read -r -p "Enable Direct Remote ID (Bluetooth broadcast at every boot)? [$hint] " answer || answer=""
+    case "$answer" in
+      [yYjJ]*) return 0 ;;
+      [nN]*) return 1 ;;
+    esac
+  fi
+  [ "$default" = yes ]
+}
+
+config_value() { sed -n "s/^$1 *= *\"\(.*\)\".*/\1/p" "$config"; }
+
+set_config_value() {
+  if grep "^$1 *=" "$config" >/dev/null; then
+    sed -i "s|^$1 *=.*|$1 = \"$2\"|" "$config"
+  else
+    printf '%s = "%s"\n' "$1" "$2" >> "$config"
+  fi
+}
+
+# Ask for the values of this aircraft. Enter keeps the current one.
+ask_values() {
+  local value
+  [ -t 0 ] || return 0
+  while true; do
+    read -r -p "Serial number, 1-15 of 0-9 A-Z without O and I [$(config_value serial_number)]: " value || return 0
+    [ -z "$value" ] && break
+    if [[ "$value" =~ ^[0-9A-HJ-NP-Z]{1,15}$ ]]; then set_config_value serial_number "$value"; break; fi
+    echo "Not a valid serial number."
+  done
+  while true; do
+    read -r -p "Operator ID, without the secret part after '-' [$(config_value operator_id)]: " value || return 0
+    [ -z "$value" ] && break
+    value="${value%%-*}" # never store the secret characters
+    if [[ "$value" =~ ^[0-9A-Za-z]{1,20}$ ]]; then set_config_value operator_id "$value"; break; fi
+    echo "Not a valid operator ID."
+  done
+}
+
+remove_autostart() {
+  [ -e "$unit" ] || return 0
+  sudo systemctl disable --now "$service"
+  sudo rm "$unit"
+  sudo systemctl daemon-reload
+}
+
 build_transmitter() {
   local root="$build/sysroot" lib="$build/sysroot/usr/lib/aarch64-linux-gnu"
   [ -f /usr/lib/libmavsdk.so.3 ] || { echo "MAVSDK 3 library missing on this image" >&2; exit 1; }
@@ -42,6 +99,11 @@ build_transmitter() {
 
 case "${1:-}" in
   install)
+    if ! want_remote_id; then
+      remove_autostart
+      echo "Direct Remote ID not enabled. Enable it later with: REMOTE_ID=yes bash modules/50-remote-id.sh install"
+      exit 0
+    fi
     for tool in git cmake g++ pkg-config curl; do
       command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }
     done
@@ -59,21 +121,17 @@ case "${1:-}" in
       sudo systemctl daemon-reload
     fi
     rm "$new"
-    if grep '^serial_number *= *"123456789ABC"' "$config" >/dev/null; then
-      echo "Not started: set serial_number in $config, then run this module again."
-    else
-      sudo systemctl enable "$service"
-      sudo systemctl restart "$service"
-      echo "Remote ID started and enabled at boot ($service)."
+    ask_values
+    sudo systemctl enable "$service"
+    sudo systemctl restart "$service"
+    echo "Remote ID started and enabled at boot ($service)."
+    if [ "$(config_value serial_number)" = 123456789ABC ]; then
+      echo "WARNING: the placeholder serial number is being broadcast. Edit $config."
     fi
     ;;
   uninstall)
     # The config file holds user data and is kept.
-    if [ -e "$unit" ]; then
-      sudo systemctl disable --now "$service"
-      sudo rm "$unit"
-      sudo systemctl daemon-reload
-    fi
+    remove_autostart
     rm -f "$dir/rid-transmitter"
     [ -d "$dir" ] && { rmdir "$dir" 2>/dev/null || echo "Kept (not empty): $dir"; }
     rm -rf "$build"

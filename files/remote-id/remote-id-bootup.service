@@ -1,7 +1,7 @@
 [Unit]
 Description=Remote ID broadcast over Bluetooth
 Wants=mavlink-router.service
-After=network.target mavlink-router.service
+After=network.target mavlink-router.service bluetooth.service
 
 [Service]
 User=@USER@

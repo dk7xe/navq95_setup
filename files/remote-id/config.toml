@@ -2,8 +2,7 @@ bluetooth_device = "hci0"
 # mavlink-router TCP server, so that MAVROS keeps its UDP port
 connection_url = "tcpout://127.0.0.1:5760"
 manufacturer_code = "MFR1"
-# Replace with the serial number of this aircraft. The service is not enabled
-# while the placeholder is here.
+# Replace with the serial number of this aircraft.
 serial_number = "123456789ABC"
 
 # Operator registration ID, public part only (EU: without the "-" and the three
