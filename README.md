@@ -550,7 +550,7 @@ Remove the link before using a T1 device, it takes all M7 frames away from `br0.
 
 The installer asks `Enable Direct Remote ID (Bluetooth broadcast at every boot)?`. With yes, the module unpacks the MAVSDK and BlueZ headers into `~/rid-build` (nothing is installed system wide), builds, installs the program to `~/remote-id/`, asks for the serial number and the operator ID, and creates and starts `remote-id-bootup.service`. With no, nothing is built and an existing autostart is removed. Without a terminal the current state is kept; `REMOTE_ID=yes` or `REMOTE_ID=no` answers the question in advance.
 
-Configuration: `~/.config/ark/rid-transmitter/config.toml` (not overwritten, kept on uninstall).
+Configuration: `~/remote-id/config.toml` (not overwritten, kept on uninstall).
 
 | Key | Meaning |
 | --- | --- |

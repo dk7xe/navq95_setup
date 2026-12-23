@@ -12,7 +12,8 @@ mavsdk_url="https://github.com/mavlink/MAVSDK/releases/download/v3.12.0/$mavsdk_
 mavsdk_sha=dc19000c30ec38462216a8e58d73d6b243f70371407c3ff12158bb6f6e713aab
 build="$HOME/rid-build"
 dir="$HOME/remote-id"
-config="$HOME/.config/ark/rid-transmitter/config.toml"
+config="$dir/config.toml"
+old_config="$HOME/.config/ark/rid-transmitter/config.toml" # earlier location
 service=remote-id-bootup.service
 unit="/etc/systemd/system/$service"
 
@@ -109,6 +110,9 @@ case "${1:-}" in
     done
     build_transmitter
     sudo setcap 'cap_net_raw,cap_net_admin+eip' "$dir/rid-transmitter"
+    if [ ! -f "$config" ] && [ -f "$old_config" ]; then
+      mv "$old_config" "$config"
+    fi
     if [ ! -f "$config" ]; then
       mkdir -p "$(dirname "$config")"
       install -m 0600 "$here/files/remote-id/config.toml" "$config"
