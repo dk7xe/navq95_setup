@@ -1,0 +1,19 @@
+[Unit]
+Description=Remote ID broadcast over Bluetooth
+Wants=mavlink-router.service
+After=network.target mavlink-router.service
+
+[Service]
+User=@USER@
+# btnxpuart is blacklisted on the board image; loading it by name still works.
+ExecStartPre=+/usr/sbin/modprobe btnxpuart
+ExecStartPre=+/usr/bin/sleep 5
+ExecStartPre=+/usr/bin/env hciconfig hci0 up
+ExecStart=@DIR@/rid-transmitter --config @CONFIG@
+KillSignal=SIGINT
+TimeoutStopSec=10
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

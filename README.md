@@ -544,6 +544,40 @@ Remove the link before using a T1 device, it takes all M7 frames away from `br0.
 
 **PX4 Zenoh load:** with the default topic list (17 publishers, 26 subscribers) PX4 has 1.7 kB of 416 kB RAM free (148 kB without Zenoh). Its console can then not start commands any more, and only a reboot helps. CPU load could not be measured (22 % without Zenoh). Measured before the PX4 basic setup was done. Do not fly with this configuration; a reduced topic list has not been tested. PX4 publishes in ROS domain 0; the router address is stored in `/px4/zenoh/net.txt`.
 
+## Remote ID
+
+`modules/50-remote-id.sh` builds a transmitter that broadcasts Remote ID over Bluetooth, including the operator ID. It is ARK's [RemoteIDTransmitter](https://github.com/ARK-Electronics/RemoteIDTransmitter) from a [fork with operator ID support](https://github.com/dk7xe/RemoteIDTransmitter/tree/feat/operator-id). The `rid-transmitter` preinstalled on the board image is not changed; upstream does not send the operator ID, and PX4 1.17.0 does not send it over MAVLink.
+
+The module unpacks the MAVSDK and BlueZ headers into `~/rid-build` (nothing is installed system wide), builds, installs the program to `~/remote-id/` and creates `remote-id-bootup.service`.
+
+Configuration: `~/.config/ark/rid-transmitter/config.toml` (not overwritten, kept on uninstall).
+
+| Key | Meaning |
+| --- | --- |
+| `serial_number` | Serial number of the aircraft. The service is enabled only after the placeholder has been replaced. |
+| `operator_id` | Operator registration number, public part only. A ground station can replace it at run time. |
+| `connection_url` | `tcpout://127.0.0.1:5760`, the TCP server of `mavlink-router` |
+
+After editing the file run `bash modules/50-remote-id.sh install` again.
+
+Check the rules of your country before flying. Neither ARK nor this repository guarantees compliance.
+
+### Test results (2026-12-23)
+
+| Test | Result |
+| --- | --- |
+| Operator ID from the config file, secret part after `-` removed | Works (test build without Bluetooth) |
+| Operator ID from a simulated ground station | Works (test build without Bluetooth); not tested with QGroundControl |
+| Broadcast received with the Drone Scanner app | Basic ID and operator ID shown (Bluetooth 4) |
+| Position | Empty, GPS had no fix |
+| Long range (Coded PHY) reception | Not tested |
+| Module without its `sudo` steps | Build, install and uninstall work |
+| Autostart at boot | Not tested |
+
+### Known problem
+
+With `bluetoothd` active, the transmitter logs `Wrong opcode` and `Timed out` messages, sends far fewer Bluetooth commands than its 200 ms loop implies and may not stop on `SIGINT`. The preinstalled, unmodified program showed the same kind of messages. The cause has not been established.
+
 ## References
 
 - [NavQ95 documentation](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/index.html)

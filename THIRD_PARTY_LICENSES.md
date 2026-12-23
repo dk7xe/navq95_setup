@@ -1,6 +1,6 @@
 # Third-party sources and licenses
 
-This repository is licensed under the [BSD 3-Clause License](LICENSE). Checked 2026-12-21.
+This repository is licensed under the [BSD 3-Clause License](LICENSE). Checked 2026-12-23.
 
 ## Generated audio
 
@@ -18,6 +18,7 @@ This repository is licensed under the [BSD 3-Clause License](LICENSE). Checked 2
 | [NXP Robotics documentation](https://github.com/NXP-Robotics/robotics-docs) | Apache-2.0 | Hardware and network facts in `README.md` |
 | [MR-NAVQ95 design files](https://github.com/NXP-Robotics/MR-NAVQ95) (`pinout.yaml`), (c) NXP | Solderpad Hardware License 2.1 | Connector and codec facts in `README.md` |
 | [NXP Robotics SDK](https://github.com/NXP-Robotics/robotics-sdk) | Apache-2.0 | Reference only |
+| [ARK RemoteIDTransmitter](https://github.com/ARK-Electronics/RemoteIDTransmitter), (c) ARK Electronics | MIT | `files/remote-id/config.toml` follows its sample file; `modules/50-remote-id.sh` builds a fork of it |
 
 ## Software called at run time
 
@@ -38,6 +39,9 @@ These programs and packages are installed on the board and run by the scripts. N
 | `ros2-apt-source` | Apache-2.0 | Board copyright file |
 | `mavlink-router` | Apache-2.0 | Upstream `LICENSE` |
 | GeographicLib tools | MIT (Expat) | Board copyright file |
+| MAVSDK 3.12.0 (library on the board image, headers from the release package) | BSD-3-Clause | Upstream `LICENSE.md` |
+| BlueZ (`libbluetooth3`, `libbluetooth-dev`) | GPL-2+, LGPL-2.1+ | Board copyright file |
+| opendroneid-core-c (submodule of the transmitter) | Apache-2.0 | Upstream `LICENSE` |
 
 `modules/45-mavros.sh` downloads GeographicLib model data (geoid EGM96, gravity EGM96, magnetic EMM2015) with the MAVROS script at install time. The data is not included in this repository; its terms have not been checked.
 
