@@ -548,12 +548,13 @@ Remove the link before using a T1 device, it takes all M7 frames away from `br0.
 
 `modules/50-remote-id.sh` builds a transmitter that broadcasts Remote ID over Bluetooth, including the operator ID. It is ARK's [RemoteIDTransmitter](https://github.com/ARK-Electronics/RemoteIDTransmitter) from a [fork with operator ID support](https://github.com/dk7xe/RemoteIDTransmitter/tree/feat/operator-id). The `rid-transmitter` preinstalled on the board image is not changed; upstream does not send the operator ID, and PX4 1.17.0 does not send it over MAVLink.
 
-The installer asks `Enable Direct Remote ID (Bluetooth broadcast at every boot)?`. With yes, the module unpacks the MAVSDK and BlueZ headers into `~/rid-build` (nothing is installed system wide), builds, installs the program to `~/remote-id/`, asks for the serial number and the operator ID, and creates and starts `remote-id-bootup.service`. With no, nothing is built and an existing autostart is removed. Without a terminal the current state is kept; `REMOTE_ID=yes` or `REMOTE_ID=no` answers the question in advance.
+The installer asks `Enable Direct Remote ID (Bluetooth broadcast at every boot)?`. With yes, the module unpacks the MAVSDK and BlueZ headers into `~/rid-build` (nothing is installed system wide), builds, installs the program to `~/remote-id/`, asks for the manufacturer code, serial number and operator ID, and creates and starts `remote-id-bootup.service`. With no, nothing is built and an existing autostart is removed. Without a terminal the current state is kept; `REMOTE_ID=yes` or `REMOTE_ID=no` answers the question in advance.
 
 Configuration: `~/remote-id/config.toml` (not overwritten, kept on uninstall).
 
 | Key | Meaning |
 | --- | --- |
+| `manufacturer_code` | Exactly 4 characters of `0-9` and `A-Z` without `O` and `I`; the service does not start otherwise |
 | `serial_number` | Serial number of the aircraft, 1 to 15 characters of `0-9` and `A-Z` without `O` and `I`. The installer warns while the placeholder is broadcast. |
 | `operator_id` | Operator registration number, public part only. A ground station can replace it at run time. |
 | `connection_url` | `tcpout://127.0.0.1:5760`, the TCP server of `mavlink-router` |
@@ -572,7 +573,7 @@ Check the rules of your country before flying. Neither ARK nor this repository g
 | Position | Empty, GPS had no fix |
 | Long range (Coded PHY) reception | Not tested |
 | Module with `sudo` replaced by a dummy | Question, input checks and build work |
-| Autostart at boot | Not tested |
+| Autostart at boot | Service starts after `mavlink-router` (reboot on 2026-12-23) |
 
 ### Stall fixed
 

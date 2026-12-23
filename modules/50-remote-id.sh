@@ -53,6 +53,12 @@ ask_values() {
   local value
   [ -t 0 ] || return 0
   while true; do
+    read -r -p "Manufacturer code, exactly 4 of 0-9 A-Z without O and I [$(config_value manufacturer_code)]: " value || return 0
+    [ -z "$value" ] && value="$(config_value manufacturer_code)"
+    if [[ "$value" =~ ^[0-9A-HJ-NP-Z]{4}$ ]]; then set_config_value manufacturer_code "$value"; break; fi
+    echo "Not a valid manufacturer code."
+  done
+  while true; do
     read -r -p "Serial number, 1-15 of 0-9 A-Z without O and I [$(config_value serial_number)]: " value || return 0
     [ -z "$value" ] && break
     if [[ "$value" =~ ^[0-9A-HJ-NP-Z]{1,15}$ ]]; then set_config_value serial_number "$value"; break; fi
@@ -126,6 +132,11 @@ case "${1:-}" in
     fi
     rm "$new"
     ask_values
+    if ! [[ "$(config_value manufacturer_code)" =~ ^[0-9A-HJ-NP-Z]{4}$ ]] ||
+       ! [[ "$(config_value serial_number)" =~ ^[0-9A-HJ-NP-Z]{1,15}$ ]]; then
+      echo "Invalid manufacturer_code or serial_number in $config; service not started." >&2
+      exit 1
+    fi
     sudo systemctl enable "$service"
     sudo systemctl restart "$service"
     echo "Remote ID started and enabled at boot ($service)."
