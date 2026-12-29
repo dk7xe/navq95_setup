@@ -363,6 +363,16 @@ const RC_ACTIONS = [['none', 'nothing'], ['command', 'execute command'], ['play'
 let rcInfo = null;      // files and modes for the form
 let rcDirty = false;    // the form has unsaved changes
 
+// Channels PX4 uses on this board (parameters RC_MAP_*, read 2026-12-29).
+const RC_USED = {1: 'roll', 2: 'pitch', 3: 'yaw', 4: 'throttle', 5: 'arm switch', 6: 'flight mode',
+  7: 'KILL switch', 8: 'loiter switch', 9: 'return switch', 10: 'offboard switch'};
+
+function rcWarning() {
+  const channel = Number(byId('rc-channel').value);
+  byId('rc-warning').textContent = RC_USED[channel] ?
+    'Warning: PX4 uses channel ' + channel + ' as ' + RC_USED[channel] + '. Choose 11 or higher.' : '';
+}
+
 function options(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, label]) => {
     const option = element('option', label);
@@ -430,7 +440,8 @@ function showRcSwitch(info) {
   rcInfo = info;
   if (!rcDirty) {
     const config = info.config;
-    options(byId('rc-channel'), Array.from({length: 18}, (_, i) => [i + 1, String(i + 1)]), config.channel);
+    options(byId('rc-channel'), Array.from({length: 18},
+      (_, i) => [i + 1, (i + 1) + (RC_USED[i + 1] ? ' (PX4: ' + RC_USED[i + 1] + ')' : '')]), config.channel);
     byId('rc-enabled').checked = config.enabled;
     byId('rc-type').value = config.type;
     // Do not rebuild the fields while one of them is in use.
@@ -455,12 +466,16 @@ function showRcSwitch(info) {
     }
   }
   byId('rc-live').textContent = text;
+  rcWarning();
   [...byId('rc-positions').children].forEach((row, i) => {
     row.classList.toggle('active', Boolean(node && node.channel === channel && node.position === i + 1));
   });
 }
 
-byId('rc-form').addEventListener('input', () => { rcDirty = true; });
+byId('rc-form').addEventListener('input', () => {
+  rcDirty = true;
+  rcWarning();
+});
 
 byId('rc-type').addEventListener('change', () => {
   const count = RC_COUNT[byId('rc-type').value];
@@ -483,6 +498,9 @@ function rcRead() {
 byId('rc-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const message = byId('rc-message');
+  const channel = Number(byId('rc-channel').value);
+  if (byId('rc-enabled').checked && RC_USED[channel] &&
+      !confirm('PX4 uses channel ' + channel + ' as ' + RC_USED[channel] + '. Run actions on it anyway?')) return;
   const response = await fetch('/api/rcswitch', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},

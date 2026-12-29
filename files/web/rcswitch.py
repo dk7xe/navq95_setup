@@ -15,7 +15,7 @@ MODES = ('MANUAL', 'ACRO', 'ALTCTL', 'POSCTL', 'STABILIZED', 'OFFBOARD', 'AUTO.L
          'AUTO.PRECLAND')
 MAX_VALUE = 500
 DEFAULT = {
-    'enabled': False, 'channel': 7, 'type': '3way', 'thresholds': [1300, 1700],
+    'enabled': False, 'channel': 11, 'type': '3way', 'thresholds': [1300, 1700],
     'positions': [{'action': 'none', 'value': ''}] * 3,
 }
 

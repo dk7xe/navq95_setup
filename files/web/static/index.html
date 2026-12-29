@@ -101,6 +101,7 @@
                 <option value="6pos">6 positions</option>
               </select></label>
           </p>
+          <p id="rc-warning" class="bad" role="alert"></p>
           <div id="rc-positions"></div>
           <p>
             <button type="submit">Save</button>
@@ -108,7 +109,7 @@
           </p>
           <p id="rc-message" role="status"></p>
         </form>
-        <p class="note">An action runs once when the switch moves into its position, not at start and not when the RC signal returns. Commands run as the user of the board.</p>
+        <p class="note">An action runs once when the switch moves into its position, not at start and not when the RC signal returns. Commands run as the user of the board. A command is stopped after 30 s, speech after 60 s, music after 10 minutes; new speech or music replaces the running one.</p>
       </section>
     </div>
   </main>
