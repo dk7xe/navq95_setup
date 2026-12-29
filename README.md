@@ -662,6 +662,8 @@ Confirmed by the user in a browser: login, the page, the video and the pull-down
 
 Pages added later the same day, tested with a test instance on port 8443: host name on the login page, MediaMTX stream list, PX4 values from MAVROS, parsed `mavlink-router` configuration, rejection of bad files, and the root helper on copies (install, refusal of a link, restore of the previous file). The layout was checked in a browser with sample data.
 
+The pages were then installed on the board (checked over SSH): the service runs without restarts, `navq95-mavlink-apply.path` is active, the login page shows the host name and every API path answers 401 without login.
+
 **Not tested:** the installed helper replacing the real configuration and restarting `mavlink-router`; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
 
 ## References
