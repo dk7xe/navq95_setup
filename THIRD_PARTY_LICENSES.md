@@ -1,6 +1,6 @@
 # Third-party sources and licenses
 
-This repository is licensed under the [BSD 3-Clause License](LICENSE). Checked 2026-12-23.
+This repository is licensed under the [BSD 3-Clause License](LICENSE). Checked 2026-12-23; WireGuard entries 2026-12-29.
 
 ## Generated audio
 
@@ -38,6 +38,8 @@ These programs and packages are installed on the board and run by the scripts. N
 | MAVROS (`ros-jazzy-mavros`, `ros-jazzy-mavros-extras`) | GPL-3.0, LGPL-3.0 or BSD (triple-licensed) | Upstream `LICENSE.md` |
 | `ros2-apt-source` | Apache-2.0 | Board copyright file |
 | `mavlink-router` | Apache-2.0 | Upstream `LICENSE` |
+| WireGuard tools (`wg`, `wg-quick`) | GPL-2.0 | Upstream `COPYING` |
+| `wireguard-go` | MIT | Upstream `LICENSE` |
 | OpenSSL (`openssl`, creates the web certificate) | Apache-2.0 | Upstream `LICENSE.txt` |
 | Python 3 standard library (web server) | PSF-2.0 | Upstream `LICENSE` |
 | GeographicLib tools | MIT (Expat) | Board copyright file |

@@ -15,6 +15,7 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [MAVROS](#mavros)
 - [M7 to A55 network without a T1 device](#m7-to-a55-network-without-a-t1-device)
 - [Web interface](#web-interface)
+- [VPN](#vpn)
 - [References](#references)
 - [Contributors](#contributors)
 - [License](#license)
@@ -69,6 +70,7 @@ Tested on one board (`compcom08`) with the image it came with. **Not tested:** t
 | `modules/40-ros2-ws.sh` | Creates the [ROS 2 workspace](#ros-2-workspace) |
 | `modules/45-mavros.sh`, `files/mavros/` | [MAVROS](#mavros) for PX4 |
 | `modules/60-web.sh`, `files/web/` | [Web interface](#web-interface) on HTTPS |
+| `modules/70-vpn.sh`, `files/vpn/` | [VPN](#vpn) client (WireGuard) |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 | `docs/` | Further documentation; pictures and videos in `docs/media/` |
 | `tools/make-bootup-mp3.ps1`, `tools/make-siren-mp3.sh` | Create the shipped sounds |
@@ -679,6 +681,18 @@ With the installed node: its status reaches the web service, and every action ty
 The user confirmed that an action is triggered by the real switch after saving on the page.
 
 **Not tested:** saving a changed `mavlink-router` configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
+
+## VPN
+
+`modules/70-vpn.sh` makes the board a WireGuard client (interface `wg0`, service `vpn-bootup.service`). The board kernel has no WireGuard module (`CONFIG_WIREGUARD` is not set), so `wg-quick` uses the userspace program `wireguard-go`. A WireGuard server must already exist; it is not set up by this repository.
+
+```bash
+bash modules/70-vpn.sh install
+```
+
+The step creates the private key on the board and prints the public key. Add that key as a peer on the server, then enter the board's VPN address, the server's public key and its endpoint (`host:port`). An empty address skips the configuration. The variables `VPN_ADDRESS`, `VPN_SERVER_KEY`, `VPN_ENDPOINT` and `VPN_ALLOWED` (default: the /24 of the address) can be used instead. An existing `/etc/wireguard/wg0.conf` is kept, and one that this installer did not write is not touched. To enter new values, remove the file and run the step again.
+
+Only traffic for the VPN network goes through the tunnel. **Every service of the board that listens on all addresses (SSH, web interface, MediaMTX and others) is reachable from the other VPN members.** Uninstall removes the service and keeps the configuration and the key.
 
 ## References
 
