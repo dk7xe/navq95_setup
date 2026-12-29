@@ -601,7 +601,7 @@ A menu on the left selects the page; the login page and the menu show the host n
 
 | Page | Content |
 | --- | --- |
-| Status (default) | State of the services of the basic setup and of the ROS 2 applications; all running ROS 2 nodes, those inside a namespace (MAVROS) folded |
+| Status (default) | System time, processor load and temperatures of the board; state of the services of the basic setup and of the ROS 2 applications; all running ROS 2 nodes, those inside a namespace (MAVROS) folded |
 | Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class |
 | MediaMTX | A WebRTC player for every stream configured under `paths` in `/usr/local/etc/mediamtx.yml` |
 | mavlink-router | The settings of `/etc/mavlink-router/main.conf`, parsed, and an editor for the file |

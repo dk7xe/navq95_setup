@@ -81,6 +81,17 @@ function showNodes(ros) {
   box.replaceChildren(element('p', ros.nodes.length + ' running'), list(top), ...folds);
 }
 
+function showSystem(system) {
+  const hottest = Math.max(...system.temperatures.map((t) => t.celsius));
+  byId('system').replaceChildren(
+    tile('System time', system.time.slice(11), '', system.time.slice(0, 10)),
+    tile('CPU load', system.cpu === null ? '...' : system.cpu + ' %', system.cpu > 90 ? 'warn' : '',
+      'load ' + system.load.join(' / ') + ' on ' + system.cpus + ' cores'),
+    tile('Temperature', system.temperatures.length ? hottest + ' °C' : 'no data',
+      hottest >= 85 ? 'bad' : hottest >= 70 ? 'warn' : '',
+      system.temperatures.map((t) => t.name + ' ' + t.celsius + ' °C').join(' · ')));
+}
+
 // ---- tracking class --------------------------------------------------------
 
 const tracking = byId('tracking');
@@ -502,6 +513,7 @@ const json = async (path) => (await request(path)).json();
 const PAGES = {
   status: [2000, async () => {
     const status = await json('/api/status');
+    showSystem(status.system);
     showServices(status.services);
     showNodes(status.ros);
   }],

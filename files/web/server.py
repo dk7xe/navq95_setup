@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import mavlink_config
 import px4_memory
 import rcswitch
+import system
 
 MIN_PASSWORD = 8
 SESSION_SECONDS = 12 * 3600
@@ -371,6 +372,7 @@ def status(handler):
     app = handler.server.app
     handler.send(200, {
         'host': socket.gethostname(),
+        'system': app.system.status(),
         'services': app.services.read(),
         'ros': app.ros.nodes() if app.ros else {'available': False, 'nodes': []},
     })
@@ -522,6 +524,7 @@ class App:
         self.mavlink_result = '/run/navq95-mavlink/result.json'
         self.mavlink_lock = threading.Lock()
         self.memory = px4_memory.Memory()
+        self.system = system.System()
         try:
             from ros_bridge import RosBridge
             self.ros = RosBridge()
