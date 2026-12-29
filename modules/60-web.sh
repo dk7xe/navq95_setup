@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Password-protected web interface on https://<board> (port 443): ~/web and
+# web-bootup.service. The password is asked here and stored only as a hash. Uses
+# the board certificate of modules/15-certificate.sh.
+#
+#   bash modules/60-web.sh install                  # first time: asks the password
+#   WEB_PASSWORD_RESET=yes bash modules/60-web.sh install   # set a new one
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+src="$here/files/web"
+dir="$HOME/web"
+env_file="$HOME/.config/navq95/ros2.env.sh"
+service=web-bootup.service
+unit="/etc/systemd/system/$service"
+hash="$dir/password.hash"
+tls="$HOME/.config/navq95/tls"            # made by modules/15-certificate.sh
+cert="$tls/cert.pem"
+key="$tls/key.pem"
+export PYTHONDONTWRITEBYTECODE=1
+mediamtx_config=/usr/local/etc/mediamtx.yml
+begin="# >>> navq95_setup: web >>>"
+end="# <<< navq95_setup: web <<<"
+
+
+# WebRTC of MediaMTX (port 8889, installed by navq95_vision) over HTTPS with
+# the certificate of the board.
+mediamtx_https() {
+  local restart=no
+  if [ ! -f "$mediamtx_config" ]; then
+    echo "MediaMTX is not installed. Run this step again after installing navq95_vision."
+    return 0
+  fi
+  if ! grep -qxF "$begin" "$mediamtx_config"; then
+    if grep -Eq '^webrtc(Encryption|ServerKey|ServerCert):' "$mediamtx_config"; then
+      echo "Warning: $mediamtx_config has its own WebRTC TLS settings; not changed." >&2
+      return 0
+    fi
+    [ -e "$mediamtx_config.navq95-web.orig" ] || sudo cp -p "$mediamtx_config" "$mediamtx_config.navq95-web.orig"
+    printf '\n%s\nwebrtcEncryption: true\nwebrtcServerKey: %s\nwebrtcServerCert: %s\n%s\n' \
+      "$begin" "$key" "$cert" "$end" | sudo tee -a "$mediamtx_config" >/dev/null
+    restart=yes
+  fi
+  if [ "$restart" = yes ]; then sudo systemctl restart mediamtx.service; fi
+  echo "MediaMTX WebRTC: HTTPS on port 8889"
+}
+
+mediamtx_http() {
+  { [ -f "$mediamtx_config" ] && grep -qxF "$begin" "$mediamtx_config"; } || return 0
+  sudo sed -i "/^$begin\$/,/^$end\$/d" "$mediamtx_config"
+  sudo systemctl restart mediamtx.service
+  echo "MediaMTX WebRTC: back to HTTP"
+}
+
+apply() {
+  [ -s "$cert" ] && [ -s "$key" ] || { echo "Certificate is missing (modules/15-certificate.sh)." >&2; exit 1; }
+  [ -f "$env_file" ] || { echo "ROS environment is missing (modules/35-ros2.sh)." >&2; exit 1; }
+
+  mkdir -p "$dir/static"
+  install -m 0644 "$src/server.py" "$src/ros_bridge.py" "$dir/"
+  install -m 0644 "$src"/static/* "$dir/static/"
+  if [ -e "$dir/web.conf" ]; then
+    echo "Configuration kept: $dir/web.conf"
+  else
+    install -m 0644 "$src/web.conf" "$dir/web.conf"
+  fi
+
+  if [ ! -s "$hash" ] || [ "${WEB_PASSWORD_RESET:-}" = yes ]; then
+    if [ -t 0 ]; then
+      python3 "$dir/server.py" --dir "$dir" set-password
+    elif [ ! -s "$hash" ]; then
+      echo "No password set, web interface not started. Run in a terminal:"
+      echo "  bash $here/modules/60-web.sh install"
+      return 0
+    fi
+  fi
+
+  local new="$dir/$service"
+  sed -e "s|@USER@|$(id -un)|" -e "s|@ENV_FILE@|$env_file|" -e "s|@DIR@|$dir|g" \
+    "$src/$service" > "$new"
+  if ! cmp -s "$new" "$unit"; then
+    sudo install -m 0644 "$new" "$unit"
+    sudo systemctl daemon-reload
+  fi
+  rm "$new"
+  sudo systemctl enable "$service"
+  sudo systemctl restart "$service"
+  mediamtx_https
+  echo "Web interface: https://$(hostname -s)"
+}
+
+revert() {
+  if [ -e "$unit" ]; then
+    sudo systemctl disable --now "$service"
+    sudo rm "$unit"
+    sudo systemctl daemon-reload
+  fi
+  # MediaMTX first: it reads the certificate that is removed below.
+  mediamtx_http
+  # web.conf may have been edited and is kept; the password hash is removed.
+  rm -f "$dir/server.py" "$dir/ros_bridge.py" "$hash"
+  local f
+  for f in "$src"/static/*; do rm -f "$dir/static/$(basename "$f")"; done
+  rm -rf "$dir/__pycache__"
+  local d
+  for d in "$dir/static" "$dir"; do
+    [ -d "$d" ] && { rmdir "$d" 2>/dev/null || echo "Kept (not empty): $d"; }
+  done
+  echo "Web interface removed."
+}
+
+status() {
+  [ -f "$dir/server.py" ] && echo "Server: $dir/server.py" || echo "Server: missing"
+  [ -f "$dir/web.conf" ] && echo "Configuration: $dir/web.conf" || echo "Configuration: missing"
+  [ -s "$hash" ] && echo "Password: set" || echo "Password: not set"
+  if grep -qxF "$begin" "$mediamtx_config" 2>/dev/null; then echo "MediaMTX WebRTC: HTTPS"; else echo "MediaMTX WebRTC: not set to HTTPS"; fi
+  if [ -f "$unit" ]; then
+    echo "$service: $(systemctl is-enabled "$service" || true) / $(systemctl is-active "$service" || true)"
+  else
+    echo "$service: missing"
+  fi
+}
+
+case "${1:-}" in
+  install) apply ;;
+  uninstall) revert ;;
+  status) status ;;
+  *) echo "Usage: $0 install|status|uninstall" >&2; exit 2 ;;
+esac

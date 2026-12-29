@@ -38,6 +38,8 @@ These programs and packages are installed on the board and run by the scripts. N
 | MAVROS (`ros-jazzy-mavros`, `ros-jazzy-mavros-extras`) | GPL-3.0, LGPL-3.0 or BSD (triple-licensed) | Upstream `LICENSE.md` |
 | `ros2-apt-source` | Apache-2.0 | Board copyright file |
 | `mavlink-router` | Apache-2.0 | Upstream `LICENSE` |
+| OpenSSL (`openssl`, creates the web certificate) | Apache-2.0 | Upstream `LICENSE.txt` |
+| Python 3 standard library (web server) | PSF-2.0 | Upstream `LICENSE` |
 | GeographicLib tools | MIT (Expat) | Board copyright file |
 | MAVSDK 3.12.0 (library on the board image, headers from the release package) | BSD-3-Clause | Upstream `LICENSE.md` |
 | BlueZ (`libbluetooth3`, `libbluetooth-dev`) | GPL-2+, LGPL-2.1+ | Board copyright file |

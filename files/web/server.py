@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""NavQ95 web interface: password-protected HTTPS status and control page.
+
+  server.py --dir ~/web                 run the server
+  server.py --dir ~/web set-password    set the login password
+
+Only the Python standard library is used; ros_bridge.py needs rclpy.
+To add a function, add a handler to GET_ROUTES or POST_ROUTES and a section to
+static/index.html.
+"""
+import argparse
+import base64
+import configparser
+import getpass
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import socket
+import ssl
+import subprocess
+import sys
+import threading
+import time
+from http.cookies import CookieError, SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+MIN_PASSWORD = 8
+SESSION_SECONDS = 12 * 3600
+MAX_FAILURES = 5            # wrong passwords from one address ...
+LOCK_SECONDS = 60           # ... lock it out this long
+MAX_BODY = 64 * 1024
+COOKIE = '__Host-session'
+SCRYPT = {'n': 2 ** 14, 'r': 8, 'p': 1}
+
+STATIC = {
+    '/app.js': ('app.js', 'text/javascript'),
+    '/login.js': ('login.js', 'text/javascript'),
+    '/style.css': ('style.css', 'text/css'),
+}
+
+
+# ---- password -------------------------------------------------------------
+
+def hash_password(password, salt=None):
+    salt = salt or secrets.token_bytes(16)
+    key = hashlib.scrypt(password.encode(), salt=salt, **SCRYPT)
+    return 'scrypt$%s$%s' % (base64.b64encode(salt).decode(), base64.b64encode(key).decode())
+
+
+def check_password(password, stored):
+    try:
+        scheme, salt, _ = stored.split('$')
+        expected = hash_password(password, base64.b64decode(salt))
+    except ValueError:
+        return False
+    return scheme == 'scrypt' and hmac.compare_digest(expected, stored)
+
+
+def set_password(path):
+    """Ask twice on the terminal and store only the hash."""
+    if not sys.stdin.isatty():
+        sys.exit('A terminal is needed to enter the password.')
+    while True:
+        first = getpass.getpass('New web password (at least %d characters): ' % MIN_PASSWORD)
+        if len(first) < MIN_PASSWORD:
+            print('Too short.')
+        elif getpass.getpass('Repeat: ') != first:
+            print('The two entries differ.')
+        else:
+            break
+    temp = path + '.tmp'
+    with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f:
+        f.write(hash_password(first) + '\n')
+    os.replace(temp, path)
+    print('Password stored (hash only): %s' % path)
+
+
+class Auth:
+    """Sessions are kept in memory: a restart of the service logs everyone out."""
+
+    def __init__(self, hash_file):
+        self.hash_file = hash_file
+        self.lock = threading.Lock()
+        self.hashing = threading.Semaphore(2)   # scrypt needs 16 MB per check
+        self.sessions = {}                      # token -> expiry
+        self.failures = {}                      # address -> (count, locked until)
+
+    def login(self, address, password):
+        """Return (token, None) or (None, reason)."""
+        now = time.monotonic()
+        with self.lock:
+            count, until = self.failures.get(address, (0, 0))
+            if now < until:
+                return None, 'locked'
+            # Count before checking, so parallel attempts cannot pass the limit.
+            count += 1
+            if count >= MAX_FAILURES:
+                self.failures[address] = (0, now + LOCK_SECONDS)
+            else:
+                self.failures[address] = (count, 0)
+        with open(self.hash_file) as f:
+            stored = f.read().strip()
+        with self.hashing:
+            ok = check_password(password, stored)
+        if not ok:
+            time.sleep(1)
+            return None, 'wrong'
+        token = secrets.token_urlsafe(32)
+        with self.lock:
+            self.failures.pop(address, None)
+            self.sessions = {t: e for t, e in self.sessions.items() if e > now}
+            self.sessions[token] = now + SESSION_SECONDS
+        return token, None
+
+    def valid(self, token):
+        with self.lock:
+            return bool(token) and self.sessions.get(token, 0) > time.monotonic()
+
+    def logout(self, token):
+        with self.lock:
+            self.sessions.pop(token, None)
+
+
+# ---- service status -------------------------------------------------------
+
+class Services:
+    """State of the systemd units listed in web.conf. A leading '?' hides a
+    unit that is not installed (for alternatives such as the two routers)."""
+
+    PROPERTIES = ('Id', 'Description', 'LoadState', 'ActiveState', 'SubState', 'Type', 'Result',
+                  'ExecMainStartTimestamp', 'ActiveEnterTimestamp', 'NRestarts')
+
+    def __init__(self, groups):
+        self.groups = groups            # [(title, [unit, ...])]
+        self.lock = threading.Lock()
+        self.cache = (0.0, None)
+
+    def read(self):
+        with self.lock:
+            if time.monotonic() - self.cache[0] > 2:
+                self.cache = (time.monotonic(), self._query())
+            return self.cache[1]
+
+    def _query(self):
+        result = []
+        for title, names in self.groups:
+            units = [n.lstrip('?') for n in names]
+            output = subprocess.run(
+                ['systemctl', 'show', '--property=' + ','.join(self.PROPERTIES), '--', *units],
+                capture_output=True, text=True, timeout=10, check=True).stdout
+            rows = []
+            for name, block in zip(names, output.strip().split('\n\n')):
+                p = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
+                missing = p.get('LoadState') == 'not-found'
+                if missing and name.startswith('?'):
+                    continue
+                state, level = unit_state(p, missing)
+                rows.append({
+                    'name': name.lstrip('?'),
+                    'description': '' if missing else p.get('Description', ''),
+                    'state': state,
+                    'level': level,
+                    'since': p.get('ActiveEnterTimestamp', ''),
+                    'restarts': int(p.get('NRestarts') or 0),
+                })
+            result.append({'title': title, 'units': rows})
+        return result
+
+
+def unit_state(p, missing):
+    """Return (text, level) with level ok, warn, bad or off."""
+    active, sub = p.get('ActiveState', ''), p.get('SubState', '')
+    if missing:
+        return 'not installed', 'off'
+    if active == 'active':
+        return sub, 'ok'
+    # A oneshot unit (boot sound) is inactive after it ran successfully.
+    if (p.get('Type') == 'oneshot' and active == 'inactive' and p.get('Result') == 'success'
+            and p.get('ExecMainStartTimestamp')):
+        return 'done', 'ok'
+    if active in ('activating', 'reloading', 'deactivating'):
+        return sub or active, 'warn'
+    return active or 'unknown', 'bad' if active == 'failed' else 'off'
+
+
+# ---- HTTPS ----------------------------------------------------------------
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    address_family = socket.AF_INET6
+
+    def __init__(self, port, context, app):
+        self.context = context
+        self.app = app
+        super().__init__(('::', port), Handler)
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)   # IPv4 too
+        super().server_bind()
+
+    def finish_request(self, request, client_address):
+        # TLS handshake in the request's own thread, so a slow client blocks nobody.
+        request.settimeout(30)
+        try:
+            with self.context.wrap_socket(request, server_side=True) as connection:
+                self.RequestHandlerClass(connection, client_address, self)
+        except (ssl.SSLError, OSError):
+            pass                        # e.g. the browser rejected the certificate
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'navq95-web'
+    sys_version = ''
+
+    def log_message(self, *args):
+        pass                            # no request log; logins are reported
+
+    def token(self):
+        try:
+            morsel = SimpleCookie(self.headers.get('Cookie', '')).get(COOKIE)
+        except CookieError:
+            return None
+        return morsel.value if morsel else None
+
+    def send(self, code, body=b'', content_type='application/json', headers=()):
+        if not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', content_type + '; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('Content-Security-Policy',
+                         "default-src 'self'; connect-src 'self' https://*:%d; "
+                         "frame-ancestors 'none'; base-uri 'none'" % self.server.app.stream_port)
+        for name, value in headers:
+            self.send_header(name, value)
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+
+    def static(self, name, content_type):
+        with open(os.path.join(self.server.app.directory, 'static', name), 'rb') as f:
+            self.send(200, f.read(), content_type)
+
+    def do_GET(self):
+        path = self.path.split('?', 1)[0]
+        authenticated = self.server.app.auth.valid(self.token())
+        if path == '/':
+            self.static('index.html' if authenticated else 'login.html', 'text/html')
+        elif path in STATIC:
+            self.static(*STATIC[path])
+        elif path in GET_ROUTES:
+            if not authenticated:
+                return self.send(401, {'error': 'not logged in'})
+            self.run(GET_ROUTES[path])
+        else:
+            self.send(404, {'error': 'not found'})
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        path = self.path.split('?', 1)[0]
+        # Reject requests started by other web sites.
+        origin = self.headers.get('Origin')
+        if origin and origin != 'https://' + self.headers.get('Host', ''):
+            return self.send(403, {'error': 'wrong origin'})
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+        except ValueError:
+            length = -1
+        if not 0 <= length <= MAX_BODY:
+            return self.send(413, {'error': 'request too large'})
+        body = self.rfile.read(length)
+        if path == '/api/login':
+            return self.run(login, body)
+        if not self.server.app.auth.valid(self.token()):
+            return self.send(401, {'error': 'not logged in'})
+        if path not in POST_ROUTES:
+            return self.send(404, {'error': 'not found'})
+        self.run(POST_ROUTES[path], body)
+
+    def run(self, route, *args):
+        try:
+            route(self, *args)
+        except (ValueError, KeyError, TypeError):
+            self.send(400, {'error': 'bad request'})
+        except Exception as e:                      # keep the server running
+            print('error in %s: %r' % (self.path, e), flush=True)
+            self.send(500, {'error': 'internal error'})
+
+
+# ---- routes ---------------------------------------------------------------
+
+def login(handler, body):
+    token, reason = handler.server.app.auth.login(
+        handler.client_address[0], str(json.loads(body)['password']))
+    print('login from %s: %s' % (handler.client_address[0], reason or 'ok'), flush=True)
+    if reason:
+        return handler.send(429 if reason == 'locked' else 401, {'error': reason})
+    cookie = '%s=%s; Path=/; Max-Age=%d; Secure; HttpOnly; SameSite=Strict' % (
+        COOKIE, token, SESSION_SECONDS)
+    handler.send(200, {}, headers=[('Set-Cookie', cookie)])
+
+
+def logout(handler, body):
+    handler.server.app.auth.logout(handler.token())
+    handler.send(200, {}, headers=[
+        ('Set-Cookie', '%s=; Path=/; Max-Age=0; Secure; HttpOnly' % COOKIE)])
+
+
+def status(handler):
+    app = handler.server.app
+    handler.send(200, {
+        'host': socket.gethostname(),
+        'services': app.services.read(),
+        'ros': app.ros.nodes() if app.ros else {'available': False, 'nodes': []},
+    })
+
+
+def vision(handler):
+    ros = handler.server.app.ros
+    info = ros.vision() if ros else {'available': False, 'classes': [], 'tracking': ''}
+    app = handler.server.app
+    info['stream'] = {'port': app.stream_port, 'path': app.stream_path}
+    handler.send(200, info)
+
+
+def set_tracking_class(handler, body):
+    name = json.loads(body)['class']
+    ros = handler.server.app.ros
+    if not ros or not ros.set_tracking_class(name):
+        return handler.send(409, {'error': 'unknown class or vision node not running'})
+    print('tracking class set to %s by %s' % (name, handler.client_address[0]), flush=True)
+    handler.send(200, {})
+
+
+GET_ROUTES = {
+    '/api/status': status,
+    '/api/vision': vision,
+}
+POST_ROUTES = {
+    '/api/logout': logout,
+    '/api/vision/trackingclass': set_tracking_class,
+}
+
+
+# ---- main -----------------------------------------------------------------
+
+class App:
+    def __init__(self, directory, config):
+        self.directory = directory
+        self.auth = Auth(os.path.join(directory, 'password.hash'))
+        self.services = Services(
+            [(title, units.split()) for title, units in config.items('services')])
+        self.stream_port = config.getint('vision', 'webrtc_port', fallback=8889)
+        self.stream_path = config.get('vision', 'stream', fallback='neutron')
+        try:
+            from ros_bridge import RosBridge
+            self.ros = RosBridge()
+        except Exception as e:          # the page works without ROS
+            print('ROS 2 not available: %r' % e, flush=True)
+            self.ros = None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('command', nargs='?', default='run', choices=['run', 'set-password'])
+    parser.add_argument('--dir', default=os.path.dirname(os.path.abspath(__file__)),
+                        help='folder with web.conf, password.hash, tls/ and static/')
+    parser.add_argument('--port', type=int, help='overrides web.conf')
+    args = parser.parse_args()
+
+    if args.command == 'set-password':
+        return set_password(os.path.join(args.dir, 'password.hash'))
+
+    config = configparser.ConfigParser()
+    config.optionxform = str            # keep the case of group titles
+    with open(os.path.join(args.dir, 'web.conf')) as f:
+        config.read_file(f)
+    if not os.path.isfile(os.path.join(args.dir, 'password.hash')):
+        sys.exit('No password set. Run: server.py --dir %s set-password' % args.dir)
+
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(os.path.join(args.dir, 'tls', 'cert.pem'),
+                            os.path.join(args.dir, 'tls', 'key.pem'))
+    port = args.port or config.getint('server', 'port', fallback=443)
+    server = Server(port, context, App(args.dir, config))
+    print('listening on port %d' % port, flush=True)
+    server.serve_forever()
+
+
+if __name__ == '__main__':
+    main()

@@ -5,6 +5,7 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [Quick start](#quick-start)
 - [Repository contents](#repository-contents)
 - [Board access](#board-access)
+- [TLS certificate](#tls-certificate)
 - [Audio output](#audio-output)
 - [Audio project](#audio-project)
 - [Audio levels](#audio-levels)
@@ -13,6 +14,7 @@ Setup scripts and documentation for an NXP MR-NavQ95 board (i.MX 95, Ubuntu 24.0
 - [ROS 2 workspace](#ros-2-workspace)
 - [MAVROS](#mavros)
 - [M7 to A55 network without a T1 device](#m7-to-a55-network-without-a-t1-device)
+- [Web interface](#web-interface)
 - [References](#references)
 - [Contributors](#contributors)
 - [License](#license)
@@ -57,6 +59,7 @@ Tested on one board (`compcom08`) with the image it came with. **Not tested:** t
 | `deploy.sh` | Linux host: same as `deploy.ps1` |
 | `install.sh` | Board: runs every script in `modules/` |
 | `modules/10-audio.sh` | Audio output fix |
+| `modules/15-certificate.sh` | [TLS certificate](#tls-certificate) of the board |
 | `modules/20-audio-dirs.sh` | Creates `~/audio/audiofiles` on the board; uninstall removes it only if empty |
 | `modules/30-boot-audio.sh` | Boot sound script and systemd service |
 | `modules/25-audio-config.sh`, `files/audio-config/` | Common [audio levels](#audio-levels) |
@@ -65,6 +68,7 @@ Tested on one board (`compcom08`) with the image it came with. **Not tested:** t
 | `modules/35-ros2.sh`, `files/ros2/` | [ROS 2 setup](#ros-2-setup) with Zenoh |
 | `modules/40-ros2-ws.sh` | Creates the [ROS 2 workspace](#ros-2-workspace) |
 | `modules/45-mavros.sh`, `files/mavros/` | [MAVROS](#mavros) for PX4 |
+| `modules/60-web.sh`, `files/web/` | [Web interface](#web-interface) on HTTPS |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 | `docs/` | Further documentation; pictures and videos in `docs/media/` |
 | `tools/make-bootup-mp3.ps1`, `tools/make-siren-mp3.sh` | Create the shipped sounds |
@@ -91,6 +95,16 @@ Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub | ssh user@compcom08 "umask 077
 ```
 
 `tr -d '\r'` removes the Windows line ending added by the PowerShell pipe.
+
+## TLS certificate
+
+`modules/15-certificate.sh` creates a self-signed certificate and key (ECDSA P-256, valid 825 days) for the host name and the addresses of the board at that moment, in `~/.config/navq95/tls/` (mode 0700). The [web interface](#web-interface) and MediaMTX use it.
+
+```bash
+bash modules/15-certificate.sh status    # path, SHA-256 fingerprint, end date
+```
+
+Compare the fingerprint with the one the browser shows. An existing certificate is kept. For a new one (new address, expiry) delete the folder and run `bash modules/15-certificate.sh install`; it restarts the services that use it.
 
 ## Audio output
 
@@ -578,6 +592,60 @@ Check the rules of your country before flying. Neither ARK nor this repository g
 ### Stall fixed
 
 With `bluetoothd` active, the transmitter logs `Wrong opcode` and `Timed out` messages, sends far fewer Bluetooth commands than its 200 ms loop implies and may not stop on `SIGINT`. The preinstalled, unmodified program showed the same kind of messages. The read of the response blocked without a time limit. The installer now builds a commit with a `poll()` time limit ([branch `fix/response-timeout`](https://github.com/dk7xe/RemoteIDTransmitter/tree/fix/response-timeout)); measured over 5 minutes on 2026-12-23 it sent about 38 HCI commands per second without a restart, and the data was received continuously. About 2 timeouts per second remain in the log.
+
+## Web interface
+
+`modules/60-web.sh` installs a password-protected web page on `https://<board>` (port 443), for example `https://compcom08`.
+
+| Section | Content |
+| --- | --- |
+| Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class |
+| Services | State of the services of the basic setup and of the ROS 2 applications |
+| ROS 2 nodes | All running nodes; nodes inside a namespace (MAVROS) are folded |
+
+The installer asks for the password (at least 8 characters, entered twice). Only its scrypt hash is stored, in `~/web/password.hash` (mode 0600); there is no user name. Run it on the board in a terminal:
+
+```bash
+bash modules/60-web.sh install
+WEB_PASSWORD_RESET=yes bash modules/60-web.sh install   # new password
+```
+
+Without a terminal and without a stored password the service is not installed.
+
+**Certificate.** The page uses the [board certificate](#tls-certificate), so the browser warns on the first visit.
+
+**Tracking class.** The page writes the selection to `/neutron/in/trackingclass`. The menu shows the class `vision_node` really uses (`/neutron/out/trackingclass`), so it also follows changes made by other programs, within about 5 seconds. It only selects the highlight colour in the stream; follow-me always follows a person. This needs a navq95_vision version that publishes `/neutron/out/classes`.
+
+**Video.** The browser gets the stream by WebRTC directly from MediaMTX (`https://<board>:8889/neutron`, video on UDP 8189). For this the installer adds a marked block to `/usr/local/etc/mediamtx.yml` (original kept as `*.navq95-web.orig`) that switches WebRTC to HTTPS with the board certificate; `uninstall` removes it. **WebRTC on port 8889 then answers only over HTTPS.** Some browsers ask to accept the certificate for port 8889 separately: the page has a link for that. If navq95_vision is installed after the web interface, run this step again.
+
+**Configuration.** `~/web/web.conf` (not overwritten, kept on uninstall): port, the groups of services to show and the stream of MediaMTX. Apply with `sudo systemctl restart web-bootup`.
+
+**Operation.**
+
+```bash
+systemctl status web-bootup
+journalctl -u web-bootup -f     # logins and tracking class changes
+```
+
+**Security.** The service runs as the normal user; it may only bind the port below 1024 in addition. Sessions last 12 hours and end when the service restarts. After 5 wrong passwords an address is locked for 60 seconds. The page is reachable on every network of the board, a VPN included. **The password protects only this page:** RTSP (8554) and WebRTC (8889) of MediaMTX, also with HTTPS, and the other services of the board stay as open as before.
+
+**Adding functions.** A function is a handler in `files/web/server.py` (`GET_ROUTES` or `POST_ROUTES`) and a section in `files/web/static/index.html`.
+
+### Test results (2026-12-29)
+
+Tested on `compcom08` with a test instance beside the installed services (port 8443, ROS domain 88, a second MediaMTX with HTTPS on port 18889, a second `vision_node`):
+
+| Test | Result |
+| --- | --- |
+| Page and API without login | Login page; API answers 401 |
+| Wrong and right password, lock after 5 wrong ones, logout | Works |
+| Request with a foreign `Origin`, unknown class name | Rejected |
+| Service states and ROS 2 node list | Shown |
+| Tracking class set by the page and by `ros2 topic pub` | Page shows the class in use |
+| MediaMTX with the board certificate | Answers over HTTPS, allows the web page's origin |
+| Certificate module on a folder in `/tmp` | Created, shown, removed |
+
+**Not tested:** the page and the video in a browser; the installed service on port 443; the change of the MediaMTX configuration by the installer; `uninstall` of the web interface.
 
 ## References
 

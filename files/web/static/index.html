@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NavQ95</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1 id="host">NavQ95</h1>
+    <span id="connection" role="status"></span>
+    <button id="logout" type="button">Log out</button>
+  </header>
+  <main>
+    <section>
+      <h2>Vision: NEUTRON stream</h2>
+      <video id="video" autoplay muted playsinline controls></video>
+      <p id="stream-state" role="status"></p>
+      <p class="note"><a id="stream-link" target="_blank" rel="noopener">Open the stream page</a> (needed once if the browser has not yet accepted the certificate there)</p>
+      <label for="tracking">Tracking object (COCO class)</label>
+      <select id="tracking" disabled></select>
+      <p class="note">The selected class gets the highlight colour. Follow-me always follows a person.</p>
+    </section>
+    <section>
+      <h2>Services</h2>
+      <div id="services"></div>
+    </section>
+    <section>
+      <h2>ROS 2 nodes</h2>
+      <div id="nodes"></div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

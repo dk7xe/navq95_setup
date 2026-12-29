@@ -1,0 +1,20 @@
+[Unit]
+Description=NavQ95 web interface (HTTPS)
+# Not ordered after the Zenoh router: the page also works without ROS, and the
+# node connects when the router is up.
+
+[Service]
+User=@USER@
+ExecStart=/usr/bin/bash -c 'source "@ENV_FILE@"; exec /usr/bin/python3 -u "@DIR@/server.py" --dir "@DIR@"'
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Port 443 without root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

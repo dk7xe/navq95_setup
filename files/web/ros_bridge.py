@@ -1,0 +1,60 @@
+"""ROS 2 side of the web interface: node list and the tracking class of
+navq95_vision (topics under /neutron)."""
+import threading
+
+import rclpy
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.signals import SignalHandlerOptions
+from std_msgs.msg import String
+
+NODE_NAME = 'navq95_web'
+
+
+class RosBridge:
+    def __init__(self):
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+        self.node = rclpy.create_node(NODE_NAME)
+        self.lock = threading.Lock()        # rclpy calls from request threads
+        self.classes = []
+        self.tracking = ''
+        latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                             durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.node.create_subscription(String, '/neutron/out/classes', self._on_classes, latched)
+        self.node.create_subscription(
+            String, '/neutron/out/trackingclass', self._on_tracking, latched)
+        self.publisher = self.node.create_publisher(String, '/neutron/in/trackingclass', 10)
+        executor = SingleThreadedExecutor()
+        executor.add_node(self.node)
+        threading.Thread(target=executor.spin, daemon=True).start()
+
+    def _on_classes(self, msg):
+        self.classes = [c for c in msg.data.split('\n') if c]
+
+    def _on_tracking(self, msg):
+        self.tracking = msg.data
+
+    def nodes(self):
+        with self.lock:
+            found = self.node.get_node_names_and_namespaces()
+        names = sorted({
+            namespace.rstrip('/') + '/' + name for name, namespace in found
+            if name != NODE_NAME and not name.startswith('_')})
+        return {'available': True, 'nodes': names}
+
+    def vision(self):
+        with self.lock:
+            # Latched values stay after the vision node has stopped.
+            running = self.node.count_publishers('/neutron/out/trackingclass') > 0
+        return {
+            'available': running and bool(self.classes),
+            'classes': self.classes if running else [],
+            'tracking': self.tracking if running else '',
+        }
+
+    def set_tracking_class(self, name):
+        if not self.vision()['available'] or name not in self.classes:
+            return False
+        with self.lock:
+            self.publisher.publish(String(data=name))
+        return True
