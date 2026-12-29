@@ -51,3 +51,6 @@ fieldset.active { border-color: var(--ok); background: #1a8f3c18; }
 #net-routes, #net-interfaces { display: block; overflow-x: auto; }
 #net-routes th, #net-routes td, #net-interfaces th, #net-interfaces td { text-align: left; vertical-align: top; padding: 0.3rem 0.8rem 0.3rem 0; }
 #net-interfaces td:nth-child(3) { overflow-wrap: anywhere; }
+.level { display: flex; gap: 0.8rem; align-items: center; margin: 0.2rem 0 1rem; }
+.level input { flex: 1; max-width: 24rem; }
+.level output { min-width: 8rem; }

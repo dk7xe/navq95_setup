@@ -567,6 +567,65 @@ function showNetwork(net) {
   byId('net-interfaces').replaceChildren(...rows);
 }
 
+// ---- audio -------------------------------------------------------------------
+
+const AUDIO_LEVELS = {
+  DEFAULT_VOLUME: (v) => v + ' %',
+  OUTPUT_LEVEL: (v) => v + ' (' + (v - 121) + ' dB)',
+  DIGITAL_LEVEL: (v) => v + ' (' + ((v - 96) * 0.75).toFixed(2) + ' dB)',
+};
+let audioDirty = false;   // the form has unsaved changes
+
+function audioLabels() {
+  for (const [key, format] of Object.entries(AUDIO_LEVELS)) {
+    const input = byId('audio-' + key);
+    input.nextElementSibling.textContent = format(Number(input.value));
+  }
+}
+
+function showAudio(info) {
+  byId('audio-form').hidden = !info.config;
+  if (!info.config) {
+    byId('connection').textContent = 'Audio settings not readable: ' + info.error;
+    return;
+  }
+  if (audioDirty) return;
+  for (const key of Object.keys(AUDIO_LEVELS)) byId('audio-' + key).value = info.config[key] ?? 0;
+  audioLabels();
+}
+
+byId('audio-form').addEventListener('input', () => {
+  audioDirty = true;
+  audioLabels();
+});
+
+byId('audio-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = byId('audio-message');
+  const values = Object.fromEntries(Object.keys(AUDIO_LEVELS).map((key) => [key, Number(byId('audio-' + key).value)]));
+  const response = await fetch('/api/audio', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(values),
+  });
+  if (response.status === 401) location.reload();
+  const result = await response.json();
+  const ok = response.ok && !result.apply_error;
+  message.className = ok ? 'ok' : 'bad';
+  message.textContent = ok ? 'Saved.' :
+    result.apply_error ? 'Saved, but the levels could not be set: ' + result.apply_error : result.error;
+  if (response.ok) {
+    audioDirty = false;
+    refresh();
+  }
+});
+
+byId('audio-reload').addEventListener('click', () => {
+  audioDirty = false;
+  byId('audio-message').textContent = '';
+  refresh();
+});
+
 // ---- pages ---------------------------------------------------------------------
 
 const json = async (path) => (await request(path)).json();
@@ -594,6 +653,7 @@ const PAGES = {
   px4: [1000, async () => showPx4(await json('/api/px4'))],
   rcswitch: [1000, async () => showRcSwitch(await json('/api/rcswitch'))],
   network: [3000, async () => showNetwork(await json('/api/network'))],
+  audio: [3000, async () => showAudio(await json('/api/audio'))],
 };
 
 let page = null;

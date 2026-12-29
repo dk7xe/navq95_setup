@@ -5,7 +5,7 @@
   server.py --dir ~/web set-password    set the login password
 
 Pages: status, vision, MediaMTX streams, mavlink-router configuration, PX4,
-RC switch, network.
+RC switch, network, audio.
 
 Only the Python standard library is used; ros_bridge.py needs rclpy.
 To add a function, add a handler to GET_ROUTES or POST_ROUTES and a section to
@@ -31,6 +31,7 @@ import time
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import audio
 import mavlink_config
 import network
 import px4_memory
@@ -400,6 +401,26 @@ def network_status(handler):
     handler.send(200, network.status())
 
 
+def audio_settings(handler):
+    try:
+        handler.send(200, {'config': audio.load(), 'limits': audio.LIMITS})
+    except OSError as e:
+        handler.send(200, {'config': None, 'error': str(e)})
+
+
+def save_audio(handler, body):
+    try:
+        values = audio.check(json.loads(body))
+        audio.save(values)
+    except ValueError as e:
+        return handler.send(422, {'error': str(e)})
+    except OSError as e:
+        return handler.send(500, {'error': str(e)})
+    error = audio.apply()
+    print('audio settings saved by %s' % handler.client_address[0], flush=True)
+    handler.send(200, {'apply_error': error})
+
+
 def mediamtx(handler):
     """The streams configured in MediaMTX."""
     app = handler.server.app
@@ -502,6 +523,7 @@ GET_ROUTES = {
     '/api/mavlink': mavlink,
     '/api/px4': px4,
     '/api/network': network_status,
+    '/api/audio': audio_settings,
     '/api/rcswitch': rc_switch,
 }
 POST_ROUTES = {
@@ -509,6 +531,7 @@ POST_ROUTES = {
     '/api/vision/trackingclass': set_tracking_class,
     '/api/mavlink': save_mavlink,
     '/api/rcswitch': save_rc_switch,
+    '/api/audio': save_audio,
 }
 
 

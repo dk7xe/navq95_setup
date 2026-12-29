@@ -611,6 +611,7 @@ A menu on the left selects the page; the login page and the menu show the host n
 | PX4 status | From MAVROS: connection, arming state, flight mode, GPS fix, battery, sensor health, CPU load and the status texts of PX4 with date and time of reception; RAM of the flight controller |
 | RC switch | Settings and live state of the RC switch node of [navq95_ros2](https://github.com/dk7xe/navq95_ros2) |
 | Network | All network interfaces with state, IP addresses and details, and the default routes (IPv4 and IPv6); read only |
+| Audio | Default volume in `~/audio/audio.conf` (`25-audio-config.sh`): playback volume, output level and digital level; the levels are applied at once |
 
 The installer asks for the password (at least 8 characters, entered twice). Only its scrypt hash is stored, in `~/web/password.hash` (mode 0600); there is no user name. Run it on the board in a terminal:
 

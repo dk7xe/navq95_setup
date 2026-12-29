@@ -17,6 +17,7 @@
       <a href="#mavlink">mavlink-router</a>
       <a href="#px4">PX4 status</a>
       <a href="#rcswitch">RC switch</a>
+      <a href="#audio">Audio</a>
     </nav>
     <button id="logout" type="button">Log out</button>
   </aside>
@@ -124,6 +125,27 @@
       <section class="wide">
         <h3>Interfaces</h3>
         <table id="net-interfaces"></table>
+      </section>
+    </div>
+
+    <div class="page" id="page-audio" hidden>
+      <h2>Audio</h2>
+      <section class="wide">
+        <h3>Default volume</h3>
+        <form id="audio-form">
+          <label for="audio-DEFAULT_VOLUME">Playback volume of files and speech</label>
+          <p class="level"><input id="audio-DEFAULT_VOLUME" type="range" min="0" max="100" step="1"> <output></output></p>
+          <label for="audio-OUTPUT_LEVEL">Output level of speaker and headphones (all programs)</label>
+          <p class="level"><input id="audio-OUTPUT_LEVEL" type="range" min="0" max="127" step="1"> <output></output></p>
+          <label for="audio-DIGITAL_LEVEL">Digital level before the DAC (all programs)</label>
+          <p class="level"><input id="audio-DIGITAL_LEVEL" type="range" min="0" max="127" step="1"> <output></output></p>
+          <p>
+            <button type="submit">Save</button>
+            <button id="audio-reload" type="button">Discard changes</button>
+          </p>
+          <p id="audio-message" role="status"></p>
+        </form>
+        <p class="note">Saved to <code>~/audio/audio.conf</code>; the levels apply at once, the playback volume from the next playback. High levels are very loud on headphones. The boot sound has its own volume in <code>bootup.sh</code>.</p>
       </section>
     </div>
   </main>
