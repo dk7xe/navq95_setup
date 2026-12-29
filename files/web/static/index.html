@@ -16,6 +16,7 @@
       <a href="#mavlink">mavlink-router</a>
       <a href="#px4">PX4 status</a>
       <a href="#rcswitch">RC switch</a>
+      <a href="#network">Network</a>
     </nav>
     <button id="logout" type="button">Log out</button>
   </aside>
@@ -110,6 +111,19 @@
           <p id="rc-message" role="status"></p>
         </form>
         <p class="note">An action runs once when the switch moves into its position, not at start and not when the RC signal returns. Commands run as the user of the board. A command is stopped after 30 s, speech after 60 s, music after 10 minutes; new speech or music replaces the running one.</p>
+      </section>
+    </div>
+
+    <div class="page" id="page-network" hidden>
+      <h2>Network</h2>
+      <section class="wide">
+        <h3>Default routes</h3>
+        <p class="note">Per address family the route with the lowest metric is used.</p>
+        <table id="net-routes"></table>
+      </section>
+      <section class="wide">
+        <h3>Interfaces</h3>
+        <table id="net-interfaces"></table>
       </section>
     </div>
   </main>

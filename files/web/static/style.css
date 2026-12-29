@@ -48,3 +48,6 @@ fieldset p { margin: 0; min-width: 12rem; }
 fieldset.active { border-color: var(--ok); background: #1a8f3c18; }
 .rc-threshold { width: 5.5rem; margin: 0 0.3rem; }
 .rc-value { flex: 1; min-width: 10rem; }
+#net-routes, #net-interfaces { display: block; overflow-x: auto; }
+#net-routes th, #net-routes td, #net-interfaces th, #net-interfaces td { text-align: left; vertical-align: top; padding: 0.3rem 0.8rem 0.3rem 0; }
+#net-interfaces td:nth-child(3) { overflow-wrap: anywhere; }

@@ -601,12 +601,13 @@ A menu on the left selects the page; the login page and the menu show the host n
 
 | Page | Content |
 | --- | --- |
-| Status (default) | System time, processor load and temperatures of the board; state of the services of the basic setup and of the ROS 2 applications; all running ROS 2 nodes, those inside a namespace (MAVROS) folded |
+| Status (default) | System time, processor load, temperatures and RAM of the board; state of the services of the basic setup and of the ROS 2 applications; all running ROS 2 nodes, those inside a namespace (MAVROS) folded |
 | Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class |
 | MediaMTX | A WebRTC player for every stream configured under `paths` in `/usr/local/etc/mediamtx.yml` |
 | mavlink-router | The settings of `/etc/mavlink-router/main.conf`, parsed, and an editor for the file |
 | PX4 status | From MAVROS: connection, arming state, flight mode, GPS fix, battery, sensor health, CPU load and the status texts of PX4 with date and time of reception; RAM of the flight controller |
 | RC switch | Settings and live state of the RC switch node of [navq95_ros2](https://github.com/dk7xe/navq95_ros2) |
+| Network | All network interfaces with state, IP addresses and details, and the default routes (IPv4 and IPv6); read only |
 
 The installer asks for the password (at least 8 characters, entered twice). Only its scrypt hash is stored, in `~/web/password.hash` (mode 0600); there is no user name. Run it on the board in a terminal:
 

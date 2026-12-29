@@ -5,7 +5,7 @@
   server.py --dir ~/web set-password    set the login password
 
 Pages: status, vision, MediaMTX streams, mavlink-router configuration, PX4,
-RC switch.
+RC switch, network.
 
 Only the Python standard library is used; ros_bridge.py needs rclpy.
 To add a function, add a handler to GET_ROUTES or POST_ROUTES and a section to
@@ -32,6 +32,7 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import mavlink_config
+import network
 import px4_memory
 import rcswitch
 import system
@@ -395,6 +396,10 @@ def set_tracking_class(handler, body):
     handler.send(200, {})
 
 
+def network_status(handler):
+    handler.send(200, network.status())
+
+
 def mediamtx(handler):
     """The streams configured in MediaMTX."""
     app = handler.server.app
@@ -496,6 +501,7 @@ GET_ROUTES = {
     '/api/mediamtx': mediamtx,
     '/api/mavlink': mavlink,
     '/api/px4': px4,
+    '/api/network': network_status,
     '/api/rcswitch': rc_switch,
 }
 POST_ROUTES = {

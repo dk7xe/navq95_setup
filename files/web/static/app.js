@@ -83,13 +83,19 @@ function showNodes(ros) {
 
 function showSystem(system) {
   const hottest = Math.max(...system.temperatures.map((t) => t.celsius));
+  const gb = (bytes) => (bytes / 2 ** 30).toFixed(1) + ' GB';
+  const ram = system.memory;
+  const usedPercent = Math.round(100 * (ram.total - ram.available) / ram.total);
   byId('system').replaceChildren(
     tile('System time', system.time.slice(11), '', system.time.slice(0, 10)),
     tile('CPU load', system.cpu === null ? '...' : system.cpu + ' %', system.cpu > 90 ? 'warn' : '',
       'load ' + system.load.join(' / ') + ' on ' + system.cpus + ' cores'),
     tile('Temperature', system.temperatures.length ? hottest + ' °C' : 'no data',
       hottest >= 85 ? 'bad' : hottest >= 70 ? 'warn' : '',
-      system.temperatures.map((t) => t.name + ' ' + t.celsius + ' °C').join(' · ')));
+      system.temperatures.map((t) => t.name + ' ' + t.celsius + ' °C').join(' · ')),
+    tile('RAM available', gb(ram.available), usedPercent >= 95 ? 'bad' : usedPercent >= 85 ? 'warn' : '',
+      gb(ram.total - ram.available) + ' of ' + gb(ram.total) + ' used (' + usedPercent + ' %)' +
+      (ram.swap_total ? ' · swap used ' + gb(ram.swap_total - ram.swap_free) : '')));
 }
 
 // ---- tracking class --------------------------------------------------------
@@ -523,6 +529,44 @@ byId('rc-reload').addEventListener('click', () => {
   refresh();
 });
 
+// ---- network -----------------------------------------------------------------
+
+/** Table row; a cell is a text, a list of lines or an element. */
+function netRow(tag, cells) {
+  const row = element('tr');
+  for (const cell of cells) {
+    const td = element(tag);
+    if (Array.isArray(cell)) td.append(...cell.map((line) => element('div', line)));
+    else td.append(cell);
+    row.append(td);
+  }
+  return row;
+}
+
+function showNetwork(net) {
+  const routes = [netRow('th', ['Family', 'Gateway', 'Interface', 'Source address', 'Metric', 'Set by'])];
+  const used = new Set();
+  for (const route of net.routes) {
+    const first = !used.has(route.family);
+    used.add(route.family);
+    routes.push(netRow('td', [route.family, route.gateway || 'direct', route.interface, route.source || '',
+      route.metric + (first ? ' (used)' : ''), route.origin || '']));
+  }
+  if (!net.routes.length) routes.push(netRow('td', ['no default route', '', '', '', '', '']));
+  byId('net-routes').replaceChildren(...routes);
+
+  const levels = {up: 'ok', 'no link': 'warn', off: 'note'};
+  const rows = [netRow('th', ['Interface', 'State', 'IP addresses', 'Details'])];
+  for (const link of net.interfaces) {
+    const kind = link.kind + (link.parent ? ' on ' + link.parent : '') + (link.master ? ', in ' + link.master : '');
+    const details = [kind, [link.speed && link.speed + ' Mbit/s', 'MTU ' + link.mtu].filter(Boolean).join(', ')];
+    if (link.mac) details.push(link.mac);
+    rows.push(netRow('td', [element('strong', link.name), element('span', link.state, levels[link.state]),
+      link.addresses.length ? link.addresses : '–', details]));
+  }
+  byId('net-interfaces').replaceChildren(...rows);
+}
+
 // ---- pages ---------------------------------------------------------------------
 
 const json = async (path) => (await request(path)).json();
@@ -549,6 +593,7 @@ const PAGES = {
   mavlink: [2000, async () => showMavlink(await json('/api/mavlink'))],
   px4: [1000, async () => showPx4(await json('/api/px4'))],
   rcswitch: [1000, async () => showRcSwitch(await json('/api/rcswitch'))],
+  network: [3000, async () => showNetwork(await json('/api/network'))],
 };
 
 let page = null;

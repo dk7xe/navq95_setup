@@ -146,7 +146,8 @@ revert() {
   mediamtx_http
   # web.conf may have been edited and is kept; the password hash is removed.
   rm -f "$HOME/web/server.py" "$HOME/web/ros_bridge.py" "$HOME/web/px4.py" \
-    "$HOME/web/mavlink_config.py" "$HOME/web/password.hash" "$HOME/web/mavlink/request.conf"
+    "$HOME/web/mavlink_config.py" "$HOME/web/password.hash" "$HOME/web/mavlink/request.conf" \
+    "$HOME/web/px4_memory.py" "$HOME/web/rcswitch.py" "$HOME/web/system.py" "$HOME/web/network.py"
   if [ -d "$dir/mavlink" ]; then rmdir "$dir/mavlink" 2>/dev/null || true; fi
   local f
   for f in "$src"/static/*; do rm -f "$dir/static/$(basename "$f")"; done

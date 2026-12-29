@@ -1,4 +1,4 @@
-"""Clock, CPU load and temperatures of the board."""
+"""Clock, CPU load, temperatures and memory of the board."""
 import glob
 import os
 import threading
@@ -25,6 +25,16 @@ def temperatures(root='/sys/class/thermal'):
         except (OSError, ValueError):
             pass
     return result
+
+
+def memory(path='/proc/meminfo'):
+    """RAM in bytes. Available includes what the kernel frees from its caches."""
+    values = {}
+    for line in read(path).split('\n'):
+        key, _, rest = line.partition(':')
+        values[key] = int(rest.split()[0]) * 1024
+    return {'total': values['MemTotal'], 'available': values['MemAvailable'],
+            'swap_total': values.get('SwapTotal', 0), 'swap_free': values.get('SwapFree', 0)}
 
 
 class System:
@@ -55,4 +65,5 @@ class System:
             'load': [round(v, 2) for v in os.getloadavg()],
             'cpus': os.cpu_count(),
             'temperatures': temperatures(),
+            'memory': memory(),
         }
