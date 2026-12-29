@@ -71,6 +71,7 @@ Tested on one board (`compcom08`) with the image it came with. **Not tested:** t
 | `modules/45-mavros.sh`, `files/mavros/` | [MAVROS](#mavros) for PX4 |
 | `modules/60-web.sh`, `files/web/` | [Web interface](#web-interface) on HTTPS |
 | `modules/70-vpn.sh`, `files/vpn/` | [VPN](#vpn) client (WireGuard) |
+| `modules/75-mavlink-vpn.sh` | [MAVLink over the VPN](#mavlink-over-the-vpn) |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 | `docs/` | Further documentation; pictures and videos in `docs/media/` |
 | `tools/make-bootup-mp3.ps1`, `tools/make-siren-mp3.sh` | Create the shipped sounds |
@@ -697,6 +698,16 @@ The step creates the private key on the board and prints the public key. Add tha
 Only traffic for the VPN network goes through the tunnel. **Every service of the board that listens on all addresses (SSH, web interface, MediaMTX and others) is reachable from the other VPN members.** Uninstall removes the service and keeps the configuration and the key.
 
 Tested on `compcom08` (2026-12-29): after installation the service is enabled and active, `wireguard-go` runs, and another VPN member reaches the board (ping, TCP 22, 443, 8554 and 8889). **Not tested:** start after a reboot, `uninstall` on the board.
+
+### MAVLink over the VPN
+
+`modules/75-mavlink-vpn.sh` adds a UDP destination to `mavlink-router`, so the MAVLink stream of the flight controller also reaches a server in the VPN. It asks for the server address (IPv6 in brackets) and the UDP port, or takes them from `MAVLINK_SERVER` and `MAVLINK_PORT`. The server needs a UDP endpoint in server mode on that port.
+
+```bash
+MAVLINK_SERVER='[fd00:db8::1]' MAVLINK_PORT=14550 bash modules/75-mavlink-vpn.sh install
+```
+
+The block is marked in `/etc/mavlink-router/main.conf`; uninstall removes only that block. The first version of the file is kept as `main.conf.navq95-vpn.orig`.
 
 ## References
 
