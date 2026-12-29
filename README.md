@@ -675,7 +675,9 @@ RC switch page and RAM, tested with a test instance: rejection of invalid settin
 
 With the installed node: its status reaches the web service, and every action type written by the web code is accepted by the node.
 
-**Not tested:** an action triggered by a real switch after saving on the page; saving a changed `mavlink-router` configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
+The user confirmed that an action is triggered by the real switch after saving on the page.
+
+**Not tested:** saving a changed `mavlink-router` configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
 
 ## References
 
