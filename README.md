@@ -673,7 +673,9 @@ Saving the unchanged `mavlink-router` file from the page worked: the root helper
 
 RC switch page and RAM, tested with a test instance: rejection of invalid settings, writing of the file (test home folder), live RC channels, `free` on the PX4 console; layout checked with sample data. The user confirmed that the MediaMTX and PX4 pages show the right values.
 
-**Not tested:** the RC switch page together with its node; saving a changed `mavlink-router` configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
+With the installed node: its status reaches the web service, and every action type written by the web code is accepted by the node.
+
+**Not tested:** an action triggered by a real switch after saving on the page; saving a changed `mavlink-router` configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
 
 ## References
 
