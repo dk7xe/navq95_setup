@@ -21,7 +21,52 @@ export PYTHONDONTWRITEBYTECODE=1
 mediamtx_config=/usr/local/etc/mediamtx.yml
 begin="# >>> navq95_setup: web >>>"
 end="# <<< navq95_setup: web <<<"
+mavlink_config=/etc/mavlink-router/main.conf
+helper=/usr/local/lib/navq95/mavlink_config.py
+apply_path=navq95-mavlink-apply.path
+apply_service=navq95-mavlink-apply.service
 
+# Root helper that installs a mavlink-router configuration edited on the web
+# page. The web service has no root rights: it drops a request file, a path unit
+# picks it up, and a root-owned copy of mavlink_config.py checks and applies it.
+install_mavlink_editor() {
+  if [ ! -f "$mavlink_config" ]; then
+    echo "No $mavlink_config: the mavlink-router page is read-only."
+    return 0
+  fi
+  mkdir -p "$dir/mavlink"
+  sudo install -D -m 0755 -o root -g root "$src/mavlink_config.py" "$helper"
+  local u new changed=no
+  for u in "$apply_path" "$apply_service"; do
+    new="$dir/$u"
+    sed -e "s|@DIR@|$dir|g" -e "s|@HELPER@|$helper|" "$src/$u" > "$new"
+    if ! cmp -s "$new" "/etc/systemd/system/$u"; then
+      sudo install -m 0644 "$new" "/etc/systemd/system/$u"
+      changed=yes
+    fi
+    rm "$new"
+  done
+  if [ "$changed" = yes ]; then sudo systemctl daemon-reload; fi
+  sudo systemctl enable "$apply_path"
+  sudo systemctl restart "$apply_path"
+  echo "mavlink-router editor installed."
+}
+
+# The configuration of mavlink-router and its backups stay.
+remove_mavlink_editor() {
+  if [ -e "/etc/systemd/system/$apply_path" ]; then
+    sudo systemctl disable --now "$apply_path"
+    sudo rm /etc/systemd/system/navq95-mavlink-apply.path
+  fi
+  if [ -e "/etc/systemd/system/$apply_service" ]; then
+    sudo rm /etc/systemd/system/navq95-mavlink-apply.service
+  fi
+  if [ -e "$helper" ]; then
+    sudo rm /usr/local/lib/navq95/mavlink_config.py
+    sudo rmdir /usr/local/lib/navq95 2>/dev/null || true
+  fi
+  sudo systemctl daemon-reload
+}
 
 # WebRTC of MediaMTX (port 8889, installed by navq95_vision) over HTTPS with
 # the certificate of the board.
@@ -57,7 +102,7 @@ apply() {
   [ -f "$env_file" ] || { echo "ROS environment is missing (modules/35-ros2.sh)." >&2; exit 1; }
 
   mkdir -p "$dir/static"
-  install -m 0644 "$src/server.py" "$src/ros_bridge.py" "$dir/"
+  install -m 0644 "$src"/*.py "$dir/"
   install -m 0644 "$src"/static/* "$dir/static/"
   if [ -e "$dir/web.conf" ]; then
     echo "Configuration kept: $dir/web.conf"
@@ -83,6 +128,7 @@ apply() {
     sudo systemctl daemon-reload
   fi
   rm "$new"
+  install_mavlink_editor
   sudo systemctl enable "$service"
   sudo systemctl restart "$service"
   mediamtx_https
@@ -95,10 +141,13 @@ revert() {
     sudo rm "$unit"
     sudo systemctl daemon-reload
   fi
+  remove_mavlink_editor
   # MediaMTX first: it reads the certificate that is removed below.
   mediamtx_http
   # web.conf may have been edited and is kept; the password hash is removed.
-  rm -f "$dir/server.py" "$dir/ros_bridge.py" "$hash"
+  rm -f "$HOME/web/server.py" "$HOME/web/ros_bridge.py" "$HOME/web/px4.py" \
+    "$HOME/web/mavlink_config.py" "$HOME/web/password.hash" "$HOME/web/mavlink/request.conf"
+  if [ -d "$dir/mavlink" ]; then rmdir "$dir/mavlink" 2>/dev/null || true; fi
   local f
   for f in "$src"/static/*; do rm -f "$dir/static/$(basename "$f")"; done
   rm -rf "$dir/__pycache__"
@@ -114,8 +163,13 @@ status() {
   [ -f "$dir/web.conf" ] && echo "Configuration: $dir/web.conf" || echo "Configuration: missing"
   [ -s "$hash" ] && echo "Password: set" || echo "Password: not set"
   if grep -qxF "$begin" "$mediamtx_config" 2>/dev/null; then echo "MediaMTX WebRTC: HTTPS"; else echo "MediaMTX WebRTC: not set to HTTPS"; fi
+  if [ -f "$helper" ]; then
+    echo "mavlink-router editor: $(systemctl is-active "$apply_path" || true)"
+  else
+    echo "mavlink-router editor: missing"
+  fi
   if [ -f "$unit" ]; then
-    echo "$service: $(systemctl is-enabled "$service" || true) / $(systemctl is-active "$service" || true)"
+    echo "$service:$(systemctl is-enabled "$service" || true) / $(systemctl is-active "$service" || true)"
   else
     echo "$service: missing"
   fi

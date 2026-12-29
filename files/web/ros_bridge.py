@@ -1,4 +1,4 @@
-"""ROS 2 side of the web interface: node list and the tracking class of
+"""ROS 2 side of the web interface: node list, PX4 status and the tracking class of
 navq95_vision (topics under /neutron)."""
 import threading
 
@@ -24,6 +24,12 @@ class RosBridge:
         self.node.create_subscription(
             String, '/neutron/out/trackingclass', self._on_tracking, latched)
         self.publisher = self.node.create_publisher(String, '/neutron/in/trackingclass', 10)
+        try:
+            from px4 import Px4
+            self.px4 = Px4(self.node)
+        except ImportError as e:        # MAVROS messages not installed
+            print('PX4 status not available: %r' % e, flush=True)
+            self.px4 = None
         executor = SingleThreadedExecutor()
         executor.add_node(self.node)
         threading.Thread(target=executor.spin, daemon=True).start()

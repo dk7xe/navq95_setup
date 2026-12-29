@@ -3,33 +3,81 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NavQ95</title>
+  <title>{{host}}</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-  <header>
-    <h1 id="host">NavQ95</h1>
-    <span id="connection" role="status"></span>
+<body class="app">
+  <aside>
+    <h1>{{host}}</h1>
+    <nav>
+      <a href="#status">Status</a>
+      <a href="#vision">Vision</a>
+      <a href="#mediamtx">MediaMTX</a>
+      <a href="#mavlink">mavlink-router</a>
+      <a href="#px4">PX4 status</a>
+    </nav>
     <button id="logout" type="button">Log out</button>
-  </header>
+  </aside>
   <main>
-    <section>
+    <p id="connection" role="status"></p>
+
+    <div class="page" id="page-status" hidden>
+      <h2>Status</h2>
+      <div class="columns">
+        <section>
+          <h3>Services</h3>
+          <div id="services"></div>
+        </section>
+        <section>
+          <h3>ROS 2 nodes</h3>
+          <div id="nodes"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="page" id="page-vision" hidden>
       <h2>Vision: NEUTRON stream</h2>
-      <video id="video" autoplay muted playsinline controls></video>
-      <p id="stream-state" role="status"></p>
-      <p class="note"><a id="stream-link" target="_blank" rel="noopener">Open the stream page</a> (needed once if the browser has not yet accepted the certificate there)</p>
-      <label for="tracking">Tracking object (COCO class)</label>
-      <select id="tracking" disabled></select>
-      <p class="note">The selected class gets the highlight colour. Follow-me always follows a person.</p>
-    </section>
-    <section>
-      <h2>Services</h2>
-      <div id="services"></div>
-    </section>
-    <section>
-      <h2>ROS 2 nodes</h2>
-      <div id="nodes"></div>
-    </section>
+      <section class="wide">
+        <div id="vision-video"></div>
+        <p><label for="tracking">Tracking object (COCO class)</label>
+          <select id="tracking" disabled></select></p>
+        <p class="note">The selected class gets the highlight colour. Follow-me always follows a person.</p>
+      </section>
+    </div>
+
+    <div class="page" id="page-mediamtx" hidden>
+      <h2>MediaMTX streams (WebRTC)</h2>
+      <p id="streams-state" role="status"></p>
+      <div id="streams" class="columns"></div>
+    </div>
+
+    <div class="page" id="page-mavlink" hidden>
+      <h2>mavlink-router</h2>
+      <section>
+        <h3>Endpoints and settings</h3>
+        <div id="mavlink-sections"></div>
+      </section>
+      <section>
+        <h3>Configuration file <span id="mavlink-path" class="note"></span></h3>
+        <textarea id="mavlink-text" rows="24" spellcheck="false" wrap="off" aria-label="Configuration file"></textarea>
+        <p>
+          <button id="mavlink-save" type="button" disabled>Save and restart mavlink-router</button>
+          <button id="mavlink-reload" type="button">Reload file</button>
+        </p>
+        <p id="mavlink-message" role="status"></p>
+        <p class="note">The previous file is kept as main.conf.bak. Saving is refused while PX4 is armed; the restart interrupts MAVLink for a few seconds.</p>
+      </section>
+    </div>
+
+    <div class="page" id="page-px4" hidden>
+      <h2>PX4 status</h2>
+      <div id="px4-tiles" class="tiles"></div>
+      <section>
+        <h3>Messages</h3>
+        <p class="note">Status texts received since the web service started.</p>
+        <div id="px4-messages"></div>
+      </section>
+    </div>
   </main>
   <script src="/app.js"></script>
 </body>

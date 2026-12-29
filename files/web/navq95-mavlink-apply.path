@@ -1,0 +1,8 @@
+[Unit]
+Description=New mavlink-router configuration from the web interface
+
+[Path]
+PathExists=@DIR@/mavlink/request.conf
+
+[Install]
+WantedBy=multi-user.target

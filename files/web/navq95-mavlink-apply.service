@@ -1,0 +1,8 @@
+[Unit]
+Description=Check and install a new mavlink-router configuration
+
+[Service]
+Type=oneshot
+RuntimeDirectory=navq95-mavlink
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/python3 -I @HELPER@ apply @DIR@/mavlink/request.conf /etc/mavlink-router/main.conf /run/navq95-mavlink/result.json mavlink-router.service

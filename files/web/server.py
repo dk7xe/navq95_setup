@@ -4,6 +4,8 @@
   server.py --dir ~/web                 run the server
   server.py --dir ~/web set-password    set the login password
 
+Pages: status, vision, MediaMTX streams, mavlink-router configuration, PX4.
+
 Only the Python standard library is used; ros_bridge.py needs rclpy.
 To add a function, add a handler to GET_ROUTES or POST_ROUTES and a section to
 static/index.html.
@@ -14,6 +16,7 @@ import configparser
 import getpass
 import hashlib
 import hmac
+import html
 import json
 import os
 import re
@@ -26,6 +29,8 @@ import threading
 import time
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import mavlink_config
 
 MIN_PASSWORD = 8
 SESSION_SECONDS = 12 * 3600
@@ -243,6 +248,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(body)
 
+    def page(self, name):
+        """An HTML page with the host name filled in."""
+        with open(os.path.join(self.server.app.directory, 'static', name), 'rb') as f:
+            host = html.escape(socket.gethostname()).encode()
+            self.send(200, f.read().replace(b'{{host}}', host), 'text/html')
+
     def static(self, name, content_type):
         with open(os.path.join(self.server.app.directory, 'static', name), 'rb') as f:
             self.send(200, f.read(), content_type)
@@ -251,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?', 1)[0]
         authenticated = self.server.app.auth.valid(self.token())
         if path == '/':
-            self.static('index.html' if authenticated else 'login.html', 'text/html')
+            self.page('index.html' if authenticated else 'login.html')
         elif path in STATIC:
             self.static(*STATIC[path])
         elif path in GET_ROUTES:
@@ -379,13 +390,86 @@ def set_tracking_class(handler, body):
     handler.send(200, {})
 
 
+def mediamtx(handler):
+    """The streams configured in MediaMTX."""
+    app = handler.server.app
+    try:
+        import yaml
+        with open(app.mediamtx_config) as f:
+            paths = (yaml.safe_load(f) or {}).get('paths') or {}
+    except (ImportError, OSError, ValueError) as e:
+        return handler.send(200, {'available': False, 'error': str(e), 'streams': []})
+    # "all_others" and regular expressions are not single streams.
+    streams = [str(n) for n in paths if n not in ('all', 'all_others') and str(n)[:1] != '~']
+    handler.send(200, {'available': True, 'streams': streams, 'port': app.stream_port})
+
+
+def px4(handler):
+    ros = handler.server.app.ros
+    if not ros or not ros.px4:
+        return handler.send(200, {'connected': False, 'messages': []})
+    handler.send(200, ros.px4.status())
+
+
+def mavlink(handler):
+    app = handler.server.app
+    try:
+        with open(app.mavlink_config) as f:
+            text = f.read()
+    except OSError as e:
+        return handler.send(200, {'available': False, 'error': str(e)})
+    try:
+        with open(app.mavlink_result) as f:
+            result = json.load(f)
+    except (OSError, ValueError):
+        result = None
+    sections, errors = mavlink_config.parse(text)
+    handler.send(200, {
+        'available': True, 'path': app.mavlink_config, 'text': text,
+        'version': mavlink_config.digest(text), 'sections': sections, 'errors': errors,
+        'editable': os.path.isdir(os.path.dirname(app.mavlink_request)),
+        'pending': os.path.exists(app.mavlink_request), 'result': result})
+
+
+def save_mavlink(handler, body):
+    """Hand a new configuration to the root helper."""
+    app = handler.server.app
+    data = json.loads(body)
+    text = str(data['text']).replace('\r\n', '\n')
+    if not text.endswith('\n'):
+        text += '\n'
+    errors = mavlink_config.check(text)
+    if errors:
+        return handler.send(422, {'error': '; '.join(errors)})
+    with open(app.mavlink_config) as f:
+        if data['version'] != mavlink_config.digest(f.read()):
+            return handler.send(409, {'error': 'The file was changed in the meantime; reload it.'})
+    if app.ros and app.ros.px4 and app.ros.px4.armed():
+        return handler.send(409, {'error': 'PX4 is armed: restarting mavlink-router is refused.'})
+    if not os.path.isdir(os.path.dirname(app.mavlink_request)):
+        return handler.send(409, {'error': 'Editing is not installed.'})
+    with app.mavlink_lock:
+        if os.path.exists(app.mavlink_request):
+            return handler.send(409, {'error': 'The previous change is still being applied.'})
+        temp = app.mavlink_request + '.tmp'
+        with open(temp, 'w', newline='\n') as f:
+            f.write(text)
+        os.replace(temp, app.mavlink_request)
+    print('mavlink-router configuration sent by %s' % handler.client_address[0], flush=True)
+    handler.send(202, {})
+
+
 GET_ROUTES = {
     '/api/status': status,
     '/api/vision': vision,
+    '/api/mediamtx': mediamtx,
+    '/api/mavlink': mavlink,
+    '/api/px4': px4,
 }
 POST_ROUTES = {
     '/api/logout': logout,
     '/api/vision/trackingclass': set_tracking_class,
+    '/api/mavlink': save_mavlink,
 }
 
 
@@ -399,6 +483,13 @@ class App:
             [(title, units.split()) for title, units in config.items('services')])
         self.stream_port = config.getint('vision', 'webrtc_port', fallback=8889)
         self.stream_path = config.get('vision', 'stream', fallback='neutron')
+        self.mediamtx_config = config.get('mediamtx', 'config',
+                                          fallback='/usr/local/etc/mediamtx.yml')
+        self.mavlink_config = '/etc/mavlink-router/main.conf'
+        # The request folder exists if modules/60-web.sh installed the root helper.
+        self.mavlink_request = os.path.join(directory, 'mavlink', 'request.conf')
+        self.mavlink_result = '/run/navq95-mavlink/result.json'
+        self.mavlink_lock = threading.Lock()
         try:
             from ros_bridge import RosBridge
             self.ros = RosBridge()

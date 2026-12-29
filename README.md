@@ -597,11 +597,15 @@ With `bluetoothd` active, the transmitter logs `Wrong opcode` and `Timed out` me
 
 `modules/60-web.sh` installs a password-protected web page on `https://<board>` (port 443), for example `https://compcom08`. A request with `http://` (port 80) is redirected there.
 
-| Section | Content |
+A menu on the left selects the page; the login page and the menu show the host name.
+
+| Page | Content |
 | --- | --- |
+| Status (default) | State of the services of the basic setup and of the ROS 2 applications; all running ROS 2 nodes, those inside a namespace (MAVROS) folded |
 | Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class |
-| Services | State of the services of the basic setup and of the ROS 2 applications |
-| ROS 2 nodes | All running nodes; nodes inside a namespace (MAVROS) are folded |
+| MediaMTX | A WebRTC player for every stream configured under `paths` in `/usr/local/etc/mediamtx.yml` |
+| mavlink-router | The settings of `/etc/mavlink-router/main.conf`, parsed, and an editor for the file |
+| PX4 status | From MAVROS: connection, arming state, flight mode, GPS fix, battery, sensor health, CPU load and the status texts of PX4 |
 
 The installer asks for the password (at least 8 characters, entered twice). Only its scrypt hash is stored, in `~/web/password.hash` (mode 0600); there is no user name. Run it on the board in a terminal:
 
@@ -614,7 +618,11 @@ Without a terminal and without a stored password the service is not installed.
 
 **Certificate.** The page uses the [board certificate](#tls-certificate), so the browser warns on the first visit.
 
-**Tracking class.** The page writes the selection to `/neutron/in/trackingclass`. The menu shows the class `vision_node` really uses (`/neutron/out/trackingclass`), so it also follows changes made by other programs, within about 5 seconds. It only selects the highlight colour in the stream; follow-me always follows a person. This needs a navq95_vision version that publishes `/neutron/out/classes`.
+**Tracking class.** The Vision page writes the selection to `/neutron/in/trackingclass`. The menu shows the class `vision_node` really uses (`/neutron/out/trackingclass`), so it also follows changes made by other programs, within about 5 seconds. It only selects the highlight colour in the stream; follow-me always follows a person. This needs a navq95_vision version that publishes `/neutron/out/classes`.
+
+**mavlink-router editor.** The web service has no root rights. It writes the new file to `~/web/mavlink/request.conf`; `navq95-mavlink-apply.path` starts a root-owned copy of `mavlink_config.py` (`/usr/local/lib/navq95/`), which checks it, keeps the old file as `main.conf.bak` (the first one also as `main.conf.navq95.orig`), installs the new one and restarts `mavlink-router`. If the router does not start, the old file is restored. Saving is refused while PX4 is armed; if MAVROS reports no state, saving is allowed, so that a broken configuration can be repaired. `Log` folders must be below `/var/log/`. **Who knows the web password can change the MAVLink routing to the flight controller.** `uninstall` removes the helper and keeps the configuration and its backups.
+
+**PX4 status texts** are collected from the start of the web service (the last 50). PX4 reports some health problems only as events, which MAVROS does not pass on; the sensor health tile covers part of that.
 
 **Video.** The browser gets the stream by WebRTC directly from MediaMTX (`https://<board>:8889/neutron`, video on UDP 8189). For this the installer adds a marked block to `/usr/local/etc/mediamtx.yml` (original kept as `*.navq95-web.orig`) that switches WebRTC to HTTPS with the board certificate; `uninstall` removes it. **WebRTC on port 8889 then answers only over HTTPS.** Some browsers ask to accept the certificate for port 8889 separately: the page has a link for that. If navq95_vision is installed after the web interface, run this step again.
 
@@ -624,12 +632,13 @@ Without a terminal and without a stored password the service is not installed.
 
 ```bash
 systemctl status web-bootup
-journalctl -u web-bootup -f     # logins and tracking class changes
+journalctl -u web-bootup -f     # logins, tracking class and configuration changes
+journalctl -u navq95-mavlink-apply   # applied mavlink-router configurations
 ```
 
 **Security.** The service runs as the normal user; it may only bind the port below 1024 in addition. Sessions last 12 hours and end when the service restarts. After 5 wrong passwords an address is locked for 60 seconds. The page is reachable on every network of the board, a VPN included. **The password protects only this page:** RTSP (8554) and WebRTC (8889) of MediaMTX, also with HTTPS, and the other services of the board stay as open as before.
 
-**Adding functions.** A function is a handler in `files/web/server.py` (`GET_ROUTES` or `POST_ROUTES`) and a section in `files/web/static/index.html`.
+**Adding pages.** A handler in `files/web/server.py` (`GET_ROUTES` or `POST_ROUTES`), a block `page-<name>` and a menu link in `files/web/static/index.html`, and an entry in `PAGES` in `static/app.js`.
 
 ### Test results (2026-12-29)
 
@@ -651,7 +660,9 @@ Installed on the board (same day, checked over SSH): the service runs on ports 4
 
 Confirmed by the user in a browser: login, the page, the video and the pull-down menu work.
 
-**Not tested:** the start of the service after a reboot; `uninstall` of the web interface.
+Pages added later the same day, tested with a test instance on port 8443: host name on the login page, MediaMTX stream list, PX4 values from MAVROS, parsed `mavlink-router` configuration, rejection of bad files, and the root helper on copies (install, refusal of a link, restore of the previous file). The layout was checked in a browser with sample data.
+
+**Not tested:** the installed helper replacing the real configuration and restarting `mavlink-router`; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
 
 ## References
 
