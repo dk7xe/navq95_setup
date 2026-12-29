@@ -318,6 +318,15 @@ function showPx4(px4) {
         px4.unhealthy.length ? 'bad' : 'ok', px4.unhealthy.join(', ')));
     }
     if (px4.load !== undefined) tiles.push(tile('CPU load', px4.load + ' %', ''));
+    const ram = px4.memory;
+    if (ram) {
+      const kb = (bytes) => Math.round(bytes / 1024) + ' kB';
+      tiles.push(tile('RAM free', kb(ram.free), ram.free < 0.1 * ram.total ? 'bad' : 'ok',
+        kb(ram.used) + ' of ' + kb(ram.total) + ' used (' + Math.round(100 * ram.used / ram.total) + ' %), peak ' + kb(ram.max_used) +
+        (ram.age > 30 ? ' · ' + ram.age + ' s old' : '')));
+    } else {
+      tiles.push(tile('RAM free', 'no data', 'warn'));
+    }
     byId('px4-tiles').replaceChildren(...tiles);
   }
   if (!px4.messages.length) {
@@ -328,12 +337,162 @@ function showPx4(px4) {
   for (const message of px4.messages) {
     const level = message.severity <= 3 ? 'bad' : message.severity === 4 ? 'warn' : '';
     const row = element('tr');
-    row.append(element('td', new Date(message.time * 1000).toLocaleTimeString()),
+    row.append(element('td', new Date(message.time * 1000).toLocaleString()),
       element('td', message.level, level), element('td', message.text, level));
     table.append(row);
   }
   byId('px4-messages').replaceChildren(table);
 }
+
+// ---- RC switch ---------------------------------------------------------------
+
+const RC_COUNT = {'2way': 2, '3way': 3, '6pos': 6};
+const RC_ACTIONS = [['none', 'nothing'], ['command', 'execute command'], ['play', 'play music'],
+  ['say', 'say text'], ['flightmode', 'set flight mode']];
+let rcInfo = null;      // files and modes for the form
+let rcDirty = false;    // the form has unsaved changes
+
+function options(select, pairs, value) {
+  select.replaceChildren(...pairs.map(([key, label]) => {
+    const option = element('option', label);
+    option.value = key;
+    return option;
+  }));
+  // Keep a stored value that is not offered any more (a deleted file).
+  if (value && !pairs.some(([key]) => String(key) === String(value))) {
+    const option = element('option', value + ' (missing)');
+    option.value = value;
+    select.append(option);
+  }
+  if (value !== undefined && value !== '') select.value = value;
+}
+
+/** Input for the value of one action. */
+function rcValue(action, value) {
+  let field;
+  if (action === 'play' || action === 'flightmode') {
+    field = element('select');
+    const list = action === 'play' ? rcInfo.files : rcInfo.modes;
+    options(field, list.map((n) => [n, n]), value);
+  } else {
+    field = element('input');
+    field.type = 'text';
+    field.maxLength = 500;
+    field.value = value;
+    field.disabled = action === 'none';
+    field.placeholder = {command: 'command line', say: 'text to speak', none: ''}[action];
+  }
+  field.className = 'rc-value';
+  field.setAttribute('aria-label', 'value');
+  return field;
+}
+
+/** Thresholds spread evenly over 1000..2000 us. */
+const rcThresholds = (count) =>
+  Array.from({length: count - 1}, (_, i) => Math.round(1000 + 1000 * (i + 1) / count));
+
+function rcRows(count, thresholds, positions) {
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    const entry = positions[i] || {action: 'none', value: ''};
+    const row = element('fieldset');
+    row.append(element('legend', 'Position ' + (i + 1)));
+    const range = element('p', i === 0 ? 'lowest values' : 'from PWM ');
+    if (i > 0) {
+      const threshold = element('input');
+      Object.assign(threshold, {type: 'number', min: 800, max: 2200, value: thresholds[i - 1], className: 'rc-threshold'});
+      threshold.setAttribute('aria-label', 'threshold of position ' + (i + 1));
+      range.append(threshold, ' µs');
+    }
+    const action = element('select');
+    action.className = 'rc-action';
+    action.setAttribute('aria-label', 'action');
+    options(action, RC_ACTIONS, entry.action);
+    action.addEventListener('change', () => row.lastChild.replaceWith(rcValue(action.value, '')));
+    row.append(range, action, rcValue(entry.action, entry.value));
+    rows.push(row);
+  }
+  byId('rc-positions').replaceChildren(...rows);
+}
+
+function showRcSwitch(info) {
+  rcInfo = info;
+  if (!rcDirty) {
+    const config = info.config;
+    options(byId('rc-channel'), Array.from({length: 18}, (_, i) => [i + 1, String(i + 1)]), config.channel);
+    byId('rc-enabled').checked = config.enabled;
+    byId('rc-type').value = config.type;
+    // Do not rebuild the fields while one of them is in use.
+    if (!byId('rc-positions').contains(document.activeElement)) {
+      rcRows(RC_COUNT[config.type], config.thresholds, config.positions);
+    }
+  }
+  const node = info.node;
+  const state = byId('rc-node');
+  state.className = node && !node.config_error ? 'ok' : 'warn';
+  state.textContent = !node ? 'The rc_switch node is not running.' :
+    node.config_error ? 'Node reports: ' + node.config_error : 'The rc_switch node is running.';
+
+  const channel = Number(byId('rc-channel').value);
+  const pwm = info.channels[channel - 1];
+  let text = 'Channel ' + channel + ': ' + (pwm ? pwm + ' µs' : 'no RC signal');
+  if (node && node.channel === channel) {
+    text += ' · position ' + (node.position || 'unknown');
+    if (node.last) {
+      text += ' · last action: position ' + node.last.position + ', ' + node.last.action + ' "' + node.last.value + '" ' +
+        (node.last.ok === null ? '(running)' : node.last.ok ? '(done)' : '(failed: ' + node.last.message + ')');
+    }
+  }
+  byId('rc-live').textContent = text;
+  [...byId('rc-positions').children].forEach((row, i) => {
+    row.classList.toggle('active', Boolean(node && node.channel === channel && node.position === i + 1));
+  });
+}
+
+byId('rc-form').addEventListener('input', () => { rcDirty = true; });
+
+byId('rc-type').addEventListener('change', () => {
+  const count = RC_COUNT[byId('rc-type').value];
+  rcRows(count, rcThresholds(count), rcRead().positions);
+});
+
+function rcRead() {
+  return {
+    enabled: byId('rc-enabled').checked,
+    channel: Number(byId('rc-channel').value),
+    type: byId('rc-type').value,
+    thresholds: [...document.querySelectorAll('.rc-threshold')].map((field) => Number(field.value)),
+    positions: [...byId('rc-positions').children].map((row) => ({
+      action: row.querySelector('.rc-action').value,
+      value: row.querySelector('.rc-value').value,
+    })),
+  };
+}
+
+byId('rc-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = byId('rc-message');
+  const response = await fetch('/api/rcswitch', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(rcRead()),
+  });
+  if (response.status === 401) location.reload();
+  message.className = response.ok ? 'ok' : 'bad';
+  message.textContent = response.ok ? 'Saved.' : (await response.json()).error;
+  if (response.ok) {
+    rcDirty = false;
+    document.activeElement.blur();
+    refresh();
+  }
+});
+
+byId('rc-reload').addEventListener('click', () => {
+  rcDirty = false;
+  byId('rc-message').textContent = '';
+  document.activeElement.blur();
+  refresh();
+});
 
 // ---- pages ---------------------------------------------------------------------
 
@@ -359,6 +518,7 @@ const PAGES = {
   }],
   mavlink: [2000, async () => showMavlink(await json('/api/mavlink'))],
   px4: [1000, async () => showPx4(await json('/api/px4'))],
+  rcswitch: [1000, async () => showRcSwitch(await json('/api/rcswitch'))],
 };
 
 let page = null;

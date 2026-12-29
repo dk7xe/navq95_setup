@@ -42,3 +42,9 @@ textarea { box-sizing: border-box; width: 100%; font: 0.85rem ui-monospace, Cons
   aside { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   nav { flex-direction: row; flex-wrap: wrap; }
 }
+#rc-form label { margin-right: 1.2rem; }
+fieldset { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 0.6rem; border: 1px solid var(--line); border-radius: 0.4rem; }
+fieldset p { margin: 0; min-width: 12rem; }
+fieldset.active { border-color: var(--ok); background: #1a8f3c18; }
+.rc-threshold { width: 5.5rem; margin: 0 0.3rem; }
+.rc-value { flex: 1; min-width: 10rem; }

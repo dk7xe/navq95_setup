@@ -4,7 +4,8 @@
   server.py --dir ~/web                 run the server
   server.py --dir ~/web set-password    set the login password
 
-Pages: status, vision, MediaMTX streams, mavlink-router configuration, PX4.
+Pages: status, vision, MediaMTX streams, mavlink-router configuration, PX4,
+RC switch.
 
 Only the Python standard library is used; ros_bridge.py needs rclpy.
 To add a function, add a handler to GET_ROUTES or POST_ROUTES and a section to
@@ -31,6 +32,8 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import mavlink_config
+import px4_memory
+import rcswitch
 
 MIN_PASSWORD = 8
 SESSION_SECONDS = 12 * 3600
@@ -408,7 +411,10 @@ def px4(handler):
     ros = handler.server.app.ros
     if not ros or not ros.px4:
         return handler.send(200, {'connected': False, 'messages': []})
-    handler.send(200, ros.px4.status())
+    status = ros.px4.status()
+    if status['connected']:
+        status['memory'] = handler.server.app.memory.read(status.get('armed', True))
+    handler.send(200, status)
 
 
 def mavlink(handler):
@@ -459,17 +465,42 @@ def save_mavlink(handler, body):
     handler.send(202, {})
 
 
+def rc_switch(handler):
+    ros = handler.server.app.ros
+    config, error = rcswitch.load()
+    try:
+        node = json.loads(ros.rc_switch_status()) if ros else None
+    except ValueError:
+        node = None
+    handler.send(200, {
+        'config': config, 'error': error, 'node': node,
+        'files': rcswitch.audio_files(), 'modes': rcswitch.MODES,
+        'channels': ros.px4.rc_channels() if ros and ros.px4 else []})
+
+
+def save_rc_switch(handler, body):
+    try:
+        config = rcswitch.check(json.loads(body), rcswitch.audio_files())
+    except ValueError as e:
+        return handler.send(422, {'error': str(e)})
+    rcswitch.save(config)
+    print('RC switch configuration saved by %s' % handler.client_address[0], flush=True)
+    handler.send(200, {})
+
+
 GET_ROUTES = {
     '/api/status': status,
     '/api/vision': vision,
     '/api/mediamtx': mediamtx,
     '/api/mavlink': mavlink,
     '/api/px4': px4,
+    '/api/rcswitch': rc_switch,
 }
 POST_ROUTES = {
     '/api/logout': logout,
     '/api/vision/trackingclass': set_tracking_class,
     '/api/mavlink': save_mavlink,
+    '/api/rcswitch': save_rc_switch,
 }
 
 
@@ -490,6 +521,7 @@ class App:
         self.mavlink_request = os.path.join(directory, 'mavlink', 'request.conf')
         self.mavlink_result = '/run/navq95-mavlink/result.json'
         self.mavlink_lock = threading.Lock()
+        self.memory = px4_memory.Memory()
         try:
             from ros_bridge import RosBridge
             self.ros = RosBridge()

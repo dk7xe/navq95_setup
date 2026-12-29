@@ -18,11 +18,13 @@ class RosBridge:
         self.lock = threading.Lock()        # rclpy calls from request threads
         self.classes = []
         self.tracking = ''
+        self.rc_switch = ''
         latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                              durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.node.create_subscription(String, '/neutron/out/classes', self._on_classes, latched)
         self.node.create_subscription(
             String, '/neutron/out/trackingclass', self._on_tracking, latched)
+        self.node.create_subscription(String, '/rc_switch/status', self._on_rc_switch, latched)
         self.publisher = self.node.create_publisher(String, '/neutron/in/trackingclass', 10)
         try:
             from px4 import Px4
@@ -37,6 +39,9 @@ class RosBridge:
     def _on_classes(self, msg):
         self.classes = [c for c in msg.data.split('\n') if c]
 
+    def _on_rc_switch(self, msg):
+        self.rc_switch = msg.data
+
     def _on_tracking(self, msg):
         self.tracking = msg.data
 
@@ -47,6 +52,12 @@ class RosBridge:
             namespace.rstrip('/') + '/' + name for name, namespace in found
             if name != NODE_NAME and not name.startswith('_')})
         return {'available': True, 'nodes': names}
+
+    def rc_switch_status(self):
+        """State of the RC switch node as JSON text, empty if it is not running."""
+        with self.lock:
+            running = self.node.count_publishers('/rc_switch/status') > 0
+        return self.rc_switch if running else ''
 
     def vision(self):
         with self.lock:

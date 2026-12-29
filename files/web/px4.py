@@ -3,7 +3,7 @@ import collections
 import threading
 import time
 
-from mavros_msgs.msg import GPSRAW, ExtendedState, State, StatusText, SysStatus
+from mavros_msgs.msg import GPSRAW, ExtendedState, RCIn, State, StatusText, SysStatus
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import BatteryState
 
@@ -40,7 +40,8 @@ class Px4:
                 ('extended', ExtendedState, '/mavros/extended_state'),
                 ('gps', GPSRAW, '/mavros/gpsstatus/gps1/raw'),
                 ('system', SysStatus, '/mavros/sys_status'),
-                ('battery', BatteryState, '/mavros/battery')):
+                ('battery', BatteryState, '/mavros/battery'),
+                ('rc', RCIn, '/mavros/rc/in')):
             node.create_subscription(
                 kind, topic, lambda msg, k=key: self._store(k, msg), qos_profile_sensor_data)
         node.create_subscription(
@@ -64,6 +65,10 @@ class Px4:
         limit = time.monotonic() - STALE
         with self.lock:
             return {k: m for k, (t, m) in self.last.items() if t > limit}
+
+    def rc_channels(self):
+        rc = self._current().get('rc')
+        return list(rc.channels) if rc else []
 
     def status(self):
         now = self._current()

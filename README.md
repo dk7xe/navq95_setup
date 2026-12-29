@@ -605,7 +605,8 @@ A menu on the left selects the page; the login page and the menu show the host n
 | Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class |
 | MediaMTX | A WebRTC player for every stream configured under `paths` in `/usr/local/etc/mediamtx.yml` |
 | mavlink-router | The settings of `/etc/mavlink-router/main.conf`, parsed, and an editor for the file |
-| PX4 status | From MAVROS: connection, arming state, flight mode, GPS fix, battery, sensor health, CPU load and the status texts of PX4 |
+| PX4 status | From MAVROS: connection, arming state, flight mode, GPS fix, battery, sensor health, CPU load and the status texts of PX4 with date and time of reception; RAM of the flight controller |
+| RC switch | Settings and live state of the RC switch node of [navq95_ros2](https://github.com/dk7xe/navq95_ros2) |
 
 The installer asks for the password (at least 8 characters, entered twice). Only its scrypt hash is stored, in `~/web/password.hash` (mode 0600); there is no user name. Run it on the board in a terminal:
 
@@ -621,6 +622,10 @@ Without a terminal and without a stored password the service is not installed.
 **Tracking class.** The Vision page writes the selection to `/neutron/in/trackingclass`. The menu shows the class `vision_node` really uses (`/neutron/out/trackingclass`), so it also follows changes made by other programs, within about 5 seconds. It only selects the highlight colour in the stream; follow-me always follows a person. This needs a navq95_vision version that publishes `/neutron/out/classes`.
 
 **mavlink-router editor.** The web service has no root rights. It writes the new file to `~/web/mavlink/request.conf`; `navq95-mavlink-apply.path` starts a root-owned copy of `mavlink_config.py` (`/usr/local/lib/navq95/`), which checks it, keeps the old file as `main.conf.bak` (the first one also as `main.conf.navq95.orig`), installs the new one and restarts `mavlink-router`. If the router does not start, the old file is restored. Saving is refused while PX4 is armed; if MAVROS reports no state, saving is allowed, so that a broken configuration can be repaired. `Log` folders must be below `/var/log/`. **Who knows the web password can change the MAVLink routing to the flight controller.** `uninstall` removes the helper and keeps the configuration and its backups.
+
+**RC switch.** The page configures the node `navq95_rc_switch` of navq95_ros2: RC channel (1 to 18), 2 way, 3 way or 6 position switch, the PWM thresholds and one action per position (execute a command, play a file from `~/audio/audiofiles`, say a text, set a PX4 flight mode). It writes `~/.config/navq95/rc_switch.json`; the node reads that file and reports on `/rc_switch/status`. **A command entered here runs on the board as the user of the web service: the web password gives access to everything that user can do without `sudo`.**
+
+**RAM of the flight controller.** PX4 sends no memory values over MAVLink. While the PX4 page is open the web service runs `free` on the PX4 console `/dev/ttynsh`, at most every 10 s, never while PX4 is armed and not while another process of the same user has the console open.
 
 **PX4 status texts** are collected from the start of the web service (the last 50). PX4 reports some health problems only as events, which MAVROS does not pass on; the sensor health tile covers part of that.
 
@@ -666,7 +671,9 @@ The pages were then installed on the board (checked over SSH): the service runs 
 
 Saving the unchanged `mavlink-router` file from the page worked: the root helper installed it and restarted the router, the backups were made, and MAVROS was connected again.
 
-**Not tested:** saving a changed configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
+RC switch page and RAM, tested with a test instance: rejection of invalid settings, writing of the file (test home folder), live RC channels, `free` on the PX4 console; layout checked with sample data. The user confirmed that the MediaMTX and PX4 pages show the right values.
+
+**Not tested:** the RC switch page together with its node; saving a changed `mavlink-router` configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
 
 ## References
 
