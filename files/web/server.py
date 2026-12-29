@@ -16,6 +16,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import socket
 import ssl
@@ -293,6 +294,46 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500, {'error': 'internal error'})
 
 
+
+
+class Redirect(BaseHTTPRequestHandler):
+    """Plain HTTP: send everything to the same address on HTTPS."""
+    server_version = 'navq95-web'
+    sys_version = ''
+    timeout = 30
+
+    def log_message(self, *args):
+        pass
+
+    def redirect(self):
+        host = re.match(r'(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(:\d+)?$',
+                        self.headers.get('Host', ''))
+        if not host:
+            return self.send_error(400)
+        port = self.server.https_port
+        self.send_response(308)
+        self.send_header('Location', 'https://%s%s%s' % (
+            host.group(1), '' if port == 443 else ':%d' % port,
+            self.path if self.path.startswith('/') else '/'))
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
+    do_GET = do_HEAD = do_POST = redirect
+
+
+class RedirectServer(ThreadingHTTPServer):
+    daemon_threads = True
+    address_family = socket.AF_INET6
+
+    def __init__(self, port, https_port):
+        self.https_port = https_port
+        super().__init__(('::', port), Redirect)
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)   # IPv4 too
+        super().server_bind()
+
+
 # ---- routes ---------------------------------------------------------------
 
 def login(handler, body):
@@ -370,7 +411,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('command', nargs='?', default='run', choices=['run', 'set-password'])
     parser.add_argument('--dir', default=os.path.dirname(os.path.abspath(__file__)),
-                        help='folder with web.conf, password.hash, tls/ and static/')
+                        help='folder with web.conf, password.hash and static/')
     parser.add_argument('--port', type=int, help='overrides web.conf')
     args = parser.parse_args()
 
@@ -386,10 +427,19 @@ def main():
 
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
-    context.load_cert_chain(os.path.join(args.dir, 'tls', 'cert.pem'),
-                            os.path.join(args.dir, 'tls', 'key.pem'))
+    # The board certificate of modules/15-certificate.sh.
+    tls = os.path.expanduser('~/.config/navq95/tls')
+    context.load_cert_chain(
+        config.get('server', 'certificate', fallback=os.path.join(tls, 'cert.pem')),
+        config.get('server', 'key', fallback=os.path.join(tls, 'key.pem')))
     port = args.port or config.getint('server', 'port', fallback=443)
     server = Server(port, context, App(args.dir, config))
+    # 0 switches the redirect off.
+    http_port = config.getint('server', 'http_port', fallback=80)
+    if http_port:
+        redirect = RedirectServer(http_port, port)
+        threading.Thread(target=redirect.serve_forever, daemon=True).start()
+        print('redirecting port %d to HTTPS' % http_port, flush=True)
     print('listening on port %d' % port, flush=True)
     server.serve_forever()
 

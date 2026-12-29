@@ -595,7 +595,7 @@ With `bluetoothd` active, the transmitter logs `Wrong opcode` and `Timed out` me
 
 ## Web interface
 
-`modules/60-web.sh` installs a password-protected web page on `https://<board>` (port 443), for example `https://compcom08`.
+`modules/60-web.sh` installs a password-protected web page on `https://<board>` (port 443), for example `https://compcom08`. A request with `http://` (port 80) is redirected there.
 
 | Section | Content |
 | --- | --- |
@@ -618,7 +618,7 @@ Without a terminal and without a stored password the service is not installed.
 
 **Video.** The browser gets the stream by WebRTC directly from MediaMTX (`https://<board>:8889/neutron`, video on UDP 8189). For this the installer adds a marked block to `/usr/local/etc/mediamtx.yml` (original kept as `*.navq95-web.orig`) that switches WebRTC to HTTPS with the board certificate; `uninstall` removes it. **WebRTC on port 8889 then answers only over HTTPS.** Some browsers ask to accept the certificate for port 8889 separately: the page has a link for that. If navq95_vision is installed after the web interface, run this step again.
 
-**Configuration.** `~/web/web.conf` (not overwritten, kept on uninstall): port, the groups of services to show and the stream of MediaMTX. Apply with `sudo systemctl restart web-bootup`.
+**Configuration.** `~/web/web.conf` (not overwritten, kept on uninstall): `port`, `http_port` (0 switches the redirect off), the groups of services to show and the stream of MediaMTX. Apply with `sudo systemctl restart web-bootup`.
 
 **Operation.**
 
@@ -644,6 +644,8 @@ Tested on `compcom08` with a test instance beside the installed services (port 8
 | Tracking class set by the page and by `ros2 topic pub` | Page shows the class in use |
 | MediaMTX with the board certificate | Answers over HTTPS, allows the web page's origin |
 | Certificate module on a folder in `/tmp` | Created, shown, removed |
+
+HTTP redirect (port 8080 in a test) and HTTPS with the board certificate from its own folder also work.
 
 **Not tested:** the page and the video in a browser; the installed service on port 443; the change of the MediaMTX configuration by the installer; `uninstall` of the web interface.
 
