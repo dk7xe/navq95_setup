@@ -694,6 +694,8 @@ The step creates the private key on the board and prints the public key. Add tha
 
 Only traffic for the VPN network goes through the tunnel. **Every service of the board that listens on all addresses (SSH, web interface, MediaMTX and others) is reachable from the other VPN members.** Uninstall removes the service and keeps the configuration and the key.
 
+Tested on `compcom08` (2026-12-29): after installation the service is enabled and active, `wireguard-go` runs, and another VPN member reaches the board (ping, TCP 22, 443, 8554 and 8889). **Not tested:** start after a reboot, `uninstall` on the board.
+
 ## References
 
 - [NavQ95 documentation](https://nxp-robotics.github.io/robotics-docs/platforms/mr-navq95/index.html)
