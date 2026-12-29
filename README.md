@@ -664,7 +664,9 @@ Pages added later the same day, tested with a test instance on port 8443: host n
 
 The pages were then installed on the board (checked over SSH): the service runs without restarts, `navq95-mavlink-apply.path` is active, the login page shows the host name and every API path answers 401 without login.
 
-**Not tested:** the installed helper replacing the real configuration and restarting `mavlink-router`; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
+Saving the unchanged `mavlink-router` file from the page worked: the root helper installed it and restarted the router, the backups were made, and MAVROS was connected again.
+
+**Not tested:** saving a changed configuration; restoring the previous file after a failed start of the real router; the refusal while PX4 is armed; PX4 status texts; the MediaMTX page with video; the start of the service after a reboot; `uninstall` of the web interface.
 
 ## References
 
