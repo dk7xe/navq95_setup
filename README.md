@@ -647,7 +647,9 @@ Tested on `compcom08` with a test instance beside the installed services (port 8
 
 HTTP redirect (port 8080 in a test) and HTTPS with the board certificate from its own folder also work.
 
-**Not tested:** the page and the video in a browser; the installed service on port 443; the change of the MediaMTX configuration by the installer; `uninstall` of the web interface.
+Installed on the board (same day, checked over SSH): the service runs on ports 443 and 80, shows the login page, answers 401 without login and redirects HTTP; the installer switched MediaMTX to HTTPS with the board certificate, and MediaMTX allows the origin `https://compcom08`; `vision_node` publishes its classes and tracking class.
+
+**Not tested:** the page and the video in a browser; the start of the service after a reboot; `uninstall` of the web interface.
 
 ## References
 
