@@ -24,25 +24,45 @@ configure() {
   echo "Public key of this board (add it on the VPN server):"
   echo "  $public"
   if [ -t 0 ]; then
-    [ -n "$address" ] || read -r -p "VPN address of this board, e.g. 10.8.0.3/32 (empty: skip): " address
+    [ -n "$address" ] || read -r -p "VPN address of this board, e.g. 10.8.0.3/32, fd00:db8::3/128 (empty: skip): " address
     [ -n "$address" ] || return 1
     [ -n "$server" ] || read -r -p "Public key of the server: " server
     [ -n "$endpoint" ] || read -r -p "Endpoint of the server (host:port): " endpoint
   fi
   [ -n "$address" ] && [ -n "$server" ] && [ -n "$endpoint" ] || return 1
 
+  # One IPv4 address, optionally also one IPv6 address, separated by a comma.
   local ip4='^([0-9]{1,3}\.){3}[0-9]{1,3}(/32)?$'
-  [[ $address =~ $ip4 ]] || { echo "Invalid address: $address" >&2; exit 1; }
+  local ip6='^[0-9A-Fa-f]*:[0-9A-Fa-f:]*(/128)?$'
+  local part addresses="" allowed=""
+  for part in ${address//,/ }; do
+    if [[ $part =~ $ip4 ]]; then
+      part="${part%/32}"
+      addresses+="${addresses:+, }$part/32"
+      allowed+="${allowed:+, }${part%.*}.0/24"
+    elif [[ $part =~ $ip6 && $part == *::* ]]; then
+      part="${part%/128}"
+      addresses+="${addresses:+, }$part/128"
+      allowed+="${allowed:+, }${part%::*}::/64"
+    else
+      echo "Invalid address: $part (IPv6 in the short form prefix::N)" >&2; exit 1
+    fi
+  done
+  allowed="${VPN_ALLOWED:-$allowed}"
   [[ $server =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "Invalid server public key." >&2; exit 1; }
-  [[ $endpoint =~ ^[A-Za-z0-9.-]+:[0-9]{1,5}$ ]] || { echo "Invalid endpoint: $endpoint" >&2; exit 1; }
-  address="${address%/32}"
-  local allowed="${VPN_ALLOWED:-${address%.*}.0/24}"
+  # host:port, IPv6 addresses in brackets
+  local ep='^([A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\]):[0-9]{1,5}$'
+  [[ $endpoint =~ $ep ]] || { echo "Invalid endpoint: $endpoint" >&2; exit 1; }
 
   # Written through stdin, so the private key never appears in a process list.
-  printf '%s\n' "$marker" "[Interface]" "Address = $address/32" \
+  printf '%s\n' "$marker" "[Interface]" "Address = $addresses" \
     "PrivateKey = $(sudo cat "$key")" "" "[Peer]" "PublicKey = $server" \
     "Endpoint = $endpoint" "AllowedIPs = $allowed" "PersistentKeepalive = 25" |
     sudo install -m 0600 /dev/stdin "$conf"
+}
+
+wg_addresses() {
+  ip -br addr show wg0 scope global 2>/dev/null | awk '{$1 = $2 = ""; print substr($0, 3)}' || true
 }
 
 apply() {
@@ -72,7 +92,7 @@ apply() {
   fi
   sudo systemctl enable "$service"
   sudo systemctl restart "$service"
-  echo "VPN address: $(ip -4 -br addr show wg0 | awk '{print $3}')"
+  echo "VPN addresses: $(wg_addresses)"
 }
 
 # Key and configuration stay, so a later install needs no new server entry.
@@ -93,7 +113,7 @@ status() {
     echo "$service: missing"
   fi
   local address
-  address="$(ip -4 -br addr show wg0 2>/dev/null | awk '{print $3}' || true)"
+  address="$(wg_addresses)"
   echo "wg0: ${address:-down}"
 }
 

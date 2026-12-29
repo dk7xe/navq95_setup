@@ -690,7 +690,9 @@ The user confirmed that an action is triggered by the real switch after saving o
 bash modules/70-vpn.sh install
 ```
 
-The step creates the private key on the board and prints the public key. Add that key as a peer on the server, then enter the board's VPN address, the server's public key and its endpoint (`host:port`). An empty address skips the configuration. The variables `VPN_ADDRESS`, `VPN_SERVER_KEY`, `VPN_ENDPOINT` and `VPN_ALLOWED` (default: the /24 of the address) can be used instead. An existing `/etc/wireguard/wg0.conf` is kept, and one that this installer did not write is not touched. To enter new values, remove the file and run the step again.
+The step creates the private key on the board and prints the public key. Add that key as a peer on the server, then enter the board's VPN address, the server's public key and its endpoint (`host:port`). An empty address skips the configuration. The variables `VPN_ADDRESS`, `VPN_SERVER_KEY`, `VPN_ENDPOINT` and `VPN_ALLOWED` (default: the /24 of the IPv4 address and the /64 of the IPv6 address) can be used instead. An existing `/etc/wireguard/wg0.conf` is kept, and one that this installer did not write is not touched. To enter new values, remove the file and run the step again; the key stays.
+
+**IPv6:** enter both addresses separated by a comma (`10.8.0.3/32, fd00:db8::3/128`) for IPv6 inside the tunnel, and `[address]:port` as endpoint to reach the server over IPv6. The board then needs IPv6 on its uplink.
 
 Only traffic for the VPN network goes through the tunnel. **Every service of the board that listens on all addresses (SSH, web interface, MediaMTX and others) is reachable from the other VPN members.** Uninstall removes the service and keeps the configuration and the key.
 
