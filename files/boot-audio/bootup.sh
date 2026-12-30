@@ -15,9 +15,10 @@ if [ ! -f "$file" ]; then
   exit 0
 fi
 
-# The sound card can appear late during boot.
+# The sound card can appear late during boot, and its device node gets the
+# permissions of the audio group shortly after that: wait until it can be opened.
 for _ in $(seq 30); do
-  [ -e "/proc/asound/$card" ] && break
+  amixer -c "$card" info >/dev/null 2>&1 && break
   sleep 1
 done
 
