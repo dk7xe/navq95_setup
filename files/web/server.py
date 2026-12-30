@@ -37,6 +37,7 @@ import network
 import px4_memory
 import rcswitch
 import system
+import vision_model
 
 MIN_PASSWORD = 8
 SESSION_SECONDS = 12 * 3600
@@ -385,6 +386,10 @@ def vision(handler):
     info = ros.vision() if ros else {'available': False, 'classes': [], 'tracking': ''}
     app = handler.server.app
     info['stream'] = {'port': app.stream_port, 'path': app.stream_path}
+    try:
+        info['next'] = vision_model.load()
+    except (OSError, ValueError):
+        info['next'] = None             # navq95_vision is not installed
     handler.send(200, info)
 
 
@@ -394,6 +399,18 @@ def set_tracking_class(handler, body):
     if not ros or not ros.set_tracking_class(name):
         return handler.send(409, {'error': 'unknown class or vision node not running'})
     print('tracking class set to %s by %s' % (name, handler.client_address[0]), flush=True)
+    handler.send(200, {})
+
+
+def set_model(handler, body):
+    name = json.loads(body)['model']
+    try:
+        vision_model.save(name)
+    except ValueError as e:
+        return handler.send(422, {'error': str(e)})
+    except OSError as e:
+        return handler.send(500, {'error': str(e)})
+    print('vision model set to %s by %s' % (name, handler.client_address[0]), flush=True)
     handler.send(200, {})
 
 
@@ -529,6 +546,7 @@ GET_ROUTES = {
 POST_ROUTES = {
     '/api/logout': logout,
     '/api/vision/trackingclass': set_tracking_class,
+    '/api/vision/model': set_model,
     '/api/mavlink': save_mavlink,
     '/api/rcswitch': save_rc_switch,
     '/api/audio': save_audio,

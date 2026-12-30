@@ -102,7 +102,54 @@ function showSystem(system) {
 
 const tracking = byId('tracking');
 
+// ---- detection model -------------------------------------------------------
+
+const model = byId('model');
+
+function modelName(file) {
+  const found = /^(yolov8([nsmlx]))-/.exec(file);
+  const size = {n: 'nano', s: 'small', m: 'medium', l: 'large', x: 'extra large'};
+  return found ? found[1] + ' (' + size[found[2]] + ')' : file;
+}
+
+function showModel(vision) {
+  const next = vision.next;
+  model.disabled = !next || !next.models.length;
+  if (!next) {
+    model.replaceChildren(element('option', 'navq95_vision not installed'));
+    model.dataset.models = '';
+    byId('model-state').textContent = '';
+    return;
+  }
+  // The configured file may be missing on the board; show it anyway.
+  const names = next.models.includes(next.configured) ?
+    next.models : [...next.models, next.configured];
+  if (model.dataset.models !== names.join('\n')) {
+    model.replaceChildren(...names.map((name) => {
+      const option = element('option', modelName(name));
+      option.value = name;
+      option.disabled = !next.models.includes(name);
+      return option;
+    }));
+    model.dataset.models = names.join('\n');
+  }
+  if (document.activeElement !== model) model.value = next.configured;
+  byId('model-state').textContent = !vision.model ? 'Model in use: unknown (vision node not running).' :
+    'Model in use: ' + modelName(vision.model) +
+    (vision.model === next.configured ? '' : ' · restart needed for ' + modelName(next.configured));
+}
+
+model.addEventListener('change', async () => {
+  try {
+    await post('/api/vision/model', JSON.stringify({model: model.value}));
+  } catch (error) {
+    byId('connection').textContent = 'Could not set the model.';
+  }
+  model.blur();
+});
+
 function showVision(vision) {
+  showModel(vision);
   tracking.disabled = !vision.available;
   if (!vision.available) {
     tracking.replaceChildren(element('option', 'vision node not running'));

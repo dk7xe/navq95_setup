@@ -605,7 +605,7 @@ A menu on the left selects the page; the login page and the menu show the host n
 | Page | Content |
 | --- | --- |
 | Status (default) | System time, processor load, temperatures and RAM of the board; state of the services of the basic setup and of the ROS 2 applications; all running ROS 2 nodes, those inside a namespace (MAVROS) folded |
-| Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class |
+| Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class; the detection model in use and the model for the next start |
 | MediaMTX | A WebRTC player for every stream configured under `paths` in `/usr/local/etc/mediamtx.yml` |
 | mavlink-router | The settings of `/etc/mavlink-router/main.conf`, parsed, and an editor for the file |
 | PX4 status | From MAVROS: connection, arming state, flight mode, GPS fix, battery, sensor health, CPU load and the status texts of PX4 with date and time of reception; RAM of the flight controller |
@@ -625,6 +625,8 @@ Without a terminal and without a stored password the service is not installed.
 **Certificate.** The page uses the [board certificate](#tls-certificate), so the browser warns on the first visit.
 
 **Tracking class.** The Vision page writes the selection to `/neutron/in/trackingclass`. The menu shows the class `vision_node` really uses (`/neutron/out/trackingclass`), so it also follows changes made by other programs, within about 5 seconds. It only selects the highlight colour in the stream; follow-me always follows a person. This needs a navq95_vision version that publishes `/neutron/out/classes`.
+
+**Detection model.** The Vision page shows the model `vision_node` has loaded (`/neutron/out/model`) and offers the `-smart` YOLOv8 files that are in the model folder of navq95_vision. The choice is written into the `model:` line of `~/.config/navq95/vision.yaml`; it takes effect at the next start of the board or of `vision-bootup` (`sudo systemctl restart vision-bootup`). The page restarts nothing.
 
 **mavlink-router editor.** The web service has no root rights. It writes the new file to `~/web/mavlink/request.conf`; `navq95-mavlink-apply.path` starts a root-owned copy of `mavlink_config.py` (`/usr/local/lib/navq95/`), which checks it, keeps the old file as `main.conf.bak` (the first one also as `main.conf.navq95.orig`), installs the new one and restarts `mavlink-router`. If the router does not start, the old file is restored. Saving is refused while PX4 is armed; if MAVROS reports no state, saving is allowed, so that a broken configuration can be repaired. `Log` folders must be below `/var/log/`. **Who knows the web password can change the MAVLink routing to the flight controller.** `uninstall` removes the helper and keeps the configuration and its backups.
 
@@ -675,6 +677,8 @@ Pages added later the same day, tested with a test instance on port 8443: host n
 The pages were then installed on the board (checked over SSH): the service runs without restarts, `navq95-mavlink-apply.path` is active, the login page shows the host name and every API path answers 401 without login.
 
 Saving the unchanged `mavlink-router` file from the page worked: the root helper installed it and restarted the router, the backups were made, and MAVROS was connected again.
+
+Detection model on the Vision page (2026-12-30): listing the models on the board, writing the choice into a copy of `vision.yaml`, rejection of other names and `/neutron/out/model` read through the web ROS bridge from a test `vision_node` (ROS domain 77); the pull-down and the hint about the restart in a browser with sample data. Not tested: the choice on the installed page followed by a restart.
 
 RC switch page and RAM, tested with a test instance: rejection of invalid settings, writing of the file (test home folder), live RC channels, `free` on the PX4 console; layout checked with sample data. The user confirmed that the MediaMTX and PX4 pages show the right values.
 

@@ -18,12 +18,14 @@ class RosBridge:
         self.lock = threading.Lock()        # rclpy calls from request threads
         self.classes = []
         self.tracking = ''
+        self.model = ''
         self.rc_switch = ''
         latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                              durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.node.create_subscription(String, '/neutron/out/classes', self._on_classes, latched)
         self.node.create_subscription(
             String, '/neutron/out/trackingclass', self._on_tracking, latched)
+        self.node.create_subscription(String, '/neutron/out/model', self._on_model, latched)
         self.node.create_subscription(String, '/rc_switch/status', self._on_rc_switch, latched)
         self.publisher = self.node.create_publisher(String, '/neutron/in/trackingclass', 10)
         try:
@@ -38,6 +40,9 @@ class RosBridge:
 
     def _on_classes(self, msg):
         self.classes = [c for c in msg.data.split('\n') if c]
+
+    def _on_model(self, msg):
+        self.model = msg.data
 
     def _on_rc_switch(self, msg):
         self.rc_switch = msg.data
@@ -67,6 +72,7 @@ class RosBridge:
             'available': running and bool(self.classes),
             'classes': self.classes if running else [],
             'tracking': self.tracking if running else '',
+            'model': self.model if running else '',
         }
 
     def set_tracking_class(self, name):
