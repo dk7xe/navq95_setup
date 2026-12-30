@@ -69,6 +69,7 @@ Tested on one board (`compcom08`) with the image it came with. **Not tested:** t
 | `modules/35-ros2.sh`, `files/ros2/` | [ROS 2 setup](#ros-2-setup) with Zenoh |
 | `modules/40-ros2-ws.sh` | Creates the [ROS 2 workspace](#ros-2-workspace) |
 | `modules/45-mavros.sh`, `files/mavros/` | [MAVROS](#mavros) for PX4 |
+| `modules/55-log-upload.sh`, `files/log-upload/` | [PX4 log upload](#px4-log-upload) to a Flight Review server |
 | `modules/60-web.sh`, `files/web/` | [Web interface](#web-interface) on HTTPS |
 | `modules/70-vpn.sh`, `files/vpn/` | [VPN](#vpn) client (WireGuard) |
 | `modules/75-mavlink-vpn.sh` | [MAVLink over the VPN](#mavlink-over-the-vpn) |
@@ -612,6 +613,7 @@ A menu on the left selects the page; the login page and the menu show the host n
 | RC switch | Settings and live state of the RC switch node of [navq95_ros2](https://github.com/dk7xe/navq95_ros2) |
 | Network | All network interfaces with state, IP addresses and details, and the default routes (IPv4 and IPv6); read only |
 | Audio | Default volume in `~/audio/audio.conf` (`25-audio-config.sh`): playback volume, output level and digital level; the levels are applied at once |
+| Log upload | Settings and state of the [PX4 log upload](#px4-log-upload) |
 
 The installer asks for the password (at least 8 characters, entered twice). Only its scrypt hash is stored, in `~/web/password.hash` (mode 0600); there is no user name. Run it on the board in a terminal:
 
@@ -713,6 +715,32 @@ MAVLINK_SERVER='[fd00:db8::1]' MAVLINK_PORT=14550 bash modules/75-mavlink-vpn.sh
 ```
 
 The block is marked in `/etc/mavlink-router/main.conf`; uninstall removes only that block. The first version of the file is kept as `main.conf.navq95-vpn.orig`.
+
+## PX4 log upload
+
+`modules/55-log-upload.sh` installs `log-upload-bootup.service`, which uploads the ULog files of PX4 to a [Flight Review](https://github.com/PX4/flight_review) server. It does nothing until it is enabled on the web page "Log upload".
+
+```bash
+bash modules/55-log-upload.sh install     # status, uninstall
+bash modules/60-web.sh install            # the page with the settings
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Log upload enabled | off | |
+| After boot / at disarm | both on | When logs are searched. Uploads only run while PX4 is disarmed; after boot means the first time the service sees PX4 disarmed after a boot |
+| Log server | empty | `http://` or `https://` address of Flight Review |
+| Certificate fingerprint | empty | SHA-256 of a self-signed server certificate; only this certificate is accepted then. Without it the certificate is verified as usual |
+| Description, feedback | `{date} {filename}`, empty | `{date}`, `{time}` (of the log) and `{filename}` are replaced |
+| Email | empty | Passed to the server |
+| Access | shared by link | *public* uploads a public flight report, *shared by link* a log that only its link shows |
+| Log directory | `/px4/log` | PX4 on the board writes here; searched with all subfolders |
+| Backup directory | `~/PX4_log_backup` | Uploaded logs are moved to `<backup>/<day of upload>/` |
+| State topic | `/mavros/state` | `mavros_msgs/State` or, if `px4_msgs` is installed, `px4_msgs/VehicleStatus` |
+
+A log is sent only when it has kept its size for 10 s and no process has it open. The upload counts as successful when the server returns a log id **and** its download of that log has the same size; only then the file is moved. A failed upload is tried again after 1, 2, 4, 8 and then every 15 minutes. Arming PX4 stops a running upload. The settings are stored in `~/.config/navq95/log_upload.json`.
+
+**Tested** on `compcom08` against a Flight Review instance with copies of a real log and a simulated `mavros_msgs/State`: nothing is sent while disabled, armed or without state; both access settings; the upload after disarm from settings saved on the web page; retry while the server is unreachable; backup without overwriting; the certificate fingerprint check. **Not tested:** a real flight, the upload after a real reboot, HTTPS uploads to Flight Review, large logs, an upload stopped by arming.
 
 ## References
 

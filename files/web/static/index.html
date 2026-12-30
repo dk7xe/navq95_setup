@@ -16,6 +16,7 @@
       <a href="#mediamtx">MediaMTX</a>
       <a href="#mavlink">mavlink-router</a>
       <a href="#px4">PX4 status</a>
+      <a href="#logupload">Log upload</a>
       <a href="#rcswitch">RC switch</a>
       <a href="#audio">Audio</a>
     </nav>
@@ -150,6 +151,52 @@
           <p id="audio-message" role="status"></p>
         </form>
         <p class="note">Saved to <code>~/audio/audio.conf</code>; the levels apply at once, the playback volume from the next playback. High levels are very loud on headphones. The boot sound has its own volume in <code>bootup.sh</code>.</p>
+      </section>
+    </div>
+
+    <div class="page" id="page-logupload" hidden>
+      <h2>PX4 log upload</h2>
+      <section class="wide">
+        <h3>State</h3>
+        <p id="lu-state" role="status"></p>
+        <table id="lu-history"></table>
+      </section>
+      <section class="wide">
+        <h3>Settings</h3>
+        <form id="lu-form" class="fields">
+          <p><label><input id="lu-enabled" type="checkbox"> Log upload enabled</label></p>
+          <fieldset>
+            <legend>Upload when PX4 is disarmed</legend>
+            <label><input id="lu-after_boot" type="checkbox"> after boot</label>
+            <label><input id="lu-at_disarm" type="checkbox"> at disarm (after a flight)</label>
+          </fieldset>
+          <label>Log server (Flight Review)
+            <input id="lu-server" type="text" placeholder="https://logs.example.org" autocomplete="off" spellcheck="false"></label>
+          <label>SHA-256 fingerprint of its certificate, only for a self-signed one
+            <input id="lu-fingerprint" type="text" autocomplete="off" spellcheck="false"></label>
+          <label>Description <span class="note">{date}, {time} and {filename} are replaced</span>
+            <input id="lu-description" type="text" maxlength="2000"></label>
+          <label>Additional feedback <span class="note">same variables</span>
+            <textarea id="lu-feedback" rows="3" maxlength="2000"></textarea></label>
+          <label>Email
+            <input id="lu-email" type="text" autocomplete="off" spellcheck="false"></label>
+          <label>Access to the log
+            <select id="lu-access">
+              <option value="link">shared by link</option>
+              <option value="public">public</option>
+            </select></label>
+          <label>Directory of the PX4 log files
+            <input id="lu-log_dir" type="text" spellcheck="false"></label>
+          <label>Backup directory for uploaded logs <span class="note">one folder per day</span>
+            <input id="lu-backup_dir" type="text" spellcheck="false"></label>
+          <label>ROS topic of the vehicle state
+            <input id="lu-state_topic" type="text" spellcheck="false"></label>
+          <p>
+            <button type="submit">Save</button>
+            <button id="lu-reload" type="button">Discard changes</button>
+          </p>
+          <p id="lu-message" role="status"></p>
+        </form>
       </section>
     </div>
   </main>

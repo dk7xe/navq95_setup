@@ -32,6 +32,7 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import audio
+import logupload_config
 import mavlink_config
 import network
 import px4_memory
@@ -438,6 +439,28 @@ def save_audio(handler, body):
     handler.send(200, {'apply_error': error})
 
 
+def log_upload(handler):
+    ros = handler.server.app.ros
+    config, error = logupload_config.load()
+    try:
+        node = json.loads(ros.log_upload_status()) if ros else None
+    except ValueError:
+        node = None
+    handler.send(200, {'config': config, 'error': error, 'node': node})
+
+
+def save_log_upload(handler, body):
+    try:
+        config = logupload_config.check(json.loads(body))
+        logupload_config.save(config)
+    except ValueError as e:
+        return handler.send(422, {'error': str(e)})
+    except OSError as e:
+        return handler.send(500, {'error': str(e)})
+    print('log upload settings saved by %s' % handler.client_address[0], flush=True)
+    handler.send(200, {})
+
+
 def mediamtx(handler):
     """The streams configured in MediaMTX."""
     app = handler.server.app
@@ -541,6 +564,7 @@ GET_ROUTES = {
     '/api/px4': px4,
     '/api/network': network_status,
     '/api/audio': audio_settings,
+    '/api/logupload': log_upload,
     '/api/rcswitch': rc_switch,
 }
 POST_ROUTES = {
@@ -550,6 +574,7 @@ POST_ROUTES = {
     '/api/mavlink': save_mavlink,
     '/api/rcswitch': save_rc_switch,
     '/api/audio': save_audio,
+    '/api/logupload': save_log_upload,
 }
 
 

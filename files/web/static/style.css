@@ -54,3 +54,8 @@ fieldset.active { border-color: var(--ok); background: #1a8f3c18; }
 .level { display: flex; gap: 0.8rem; align-items: center; margin: 0.2rem 0 1rem; }
 .level input { flex: 1; max-width: 24rem; }
 .level output { min-width: 8rem; }
+.fields label { display: block; margin-bottom: 0.7rem; }
+.fields input[type="text"], .fields textarea, .fields select { display: block; width: 100%; max-width: 34rem; box-sizing: border-box; margin-top: 0.2rem; }
+.fields fieldset label { margin: 0 1.2rem 0 0; }
+#lu-history { display: block; overflow-x: auto; }
+#lu-history td { vertical-align: top; padding: 0.3rem 0.8rem 0.3rem 0; }

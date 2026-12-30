@@ -673,6 +673,65 @@ byId('audio-reload').addEventListener('click', () => {
   refresh();
 });
 
+// ---- log upload --------------------------------------------------------------
+
+const LU_CHECKS = ['enabled', 'after_boot', 'at_disarm'];
+const LU_TEXTS = ['server', 'fingerprint', 'description', 'feedback', 'email', 'access',
+  'log_dir', 'backup_dir', 'state_topic'];
+let luDirty = false;    // the form has unsaved changes
+
+function showLogUpload(info) {
+  if (!luDirty) {
+    for (const key of LU_CHECKS) byId('lu-' + key).checked = info.config[key];
+    for (const key of LU_TEXTS) byId('lu-' + key).value = info.config[key];
+  }
+  const node = info.node;
+  const state = byId('lu-state');
+  const problem = info.error || (node && node.config_error);
+  state.className = node && !problem ? 'ok' : 'warn';
+  state.textContent = problem ? 'Settings not usable: ' + problem :
+    !node ? 'The log upload service is not running.' :
+    node.state + ' · ' + node.found + ' log(s) in the log directory, ' + node.queued + ' waiting for upload';
+
+  const rows = (node ? node.history : []).map((entry) => {
+    const name = element(entry.url ? 'a' : 'span', entry.file);
+    if (entry.url && /^https?:\/\//.test(entry.url)) {
+      Object.assign(name, {href: entry.url, target: '_blank', rel: 'noopener noreferrer'});
+    }
+    return netRow('td', [new Date(entry.time * 1000).toLocaleString(), name,
+      element('span', entry.ok ? 'uploaded' : 'failed', entry.ok ? 'ok' : 'bad'), entry.message]);
+  });
+  byId('lu-history').replaceChildren(...rows);
+}
+
+byId('lu-form').addEventListener('input', () => { luDirty = true; });
+
+byId('lu-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = byId('lu-message');
+  const values = {};
+  for (const key of LU_CHECKS) values[key] = byId('lu-' + key).checked;
+  for (const key of LU_TEXTS) values[key] = byId('lu-' + key).value;
+  const response = await fetch('/api/logupload', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(values),
+  });
+  if (response.status === 401) location.reload();
+  message.className = response.ok ? 'ok' : 'bad';
+  message.textContent = response.ok ? 'Saved.' : (await response.json()).error;
+  if (response.ok) {
+    luDirty = false;
+    refresh();
+  }
+});
+
+byId('lu-reload').addEventListener('click', () => {
+  luDirty = false;
+  byId('lu-message').textContent = '';
+  refresh();
+});
+
 // ---- pages ---------------------------------------------------------------------
 
 const json = async (path) => (await request(path)).json();
@@ -701,6 +760,7 @@ const PAGES = {
   rcswitch: [1000, async () => showRcSwitch(await json('/api/rcswitch'))],
   network: [3000, async () => showNetwork(await json('/api/network'))],
   audio: [3000, async () => showAudio(await json('/api/audio'))],
+  logupload: [2000, async () => showLogUpload(await json('/api/logupload'))],
 };
 
 let page = null;

@@ -1,0 +1,15 @@
+[Unit]
+Description=Upload PX4 logs to a Flight Review server
+
+[Service]
+User=@USER@
+ExecStart=/usr/bin/bash -c 'source "@ENV_FILE@"; exec /usr/bin/python3 -u "@DIR@/log_upload.py"'
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

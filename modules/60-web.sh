@@ -103,6 +103,7 @@ apply() {
 
   mkdir -p "$dir/static"
   install -m 0644 "$src"/*.py "$dir/"
+  install -m 0644 "$here/files/log-upload/logupload_config.py" "$dir/"
   install -m 0644 "$src"/static/* "$dir/static/"
   if [ -e "$dir/web.conf" ]; then
     echo "Configuration kept: $dir/web.conf"
@@ -147,7 +148,7 @@ revert() {
   # web.conf may have been edited and is kept; the password hash is removed.
   rm -f "$HOME/web/server.py" "$HOME/web/ros_bridge.py" "$HOME/web/px4.py" \
     "$HOME/web/mavlink_config.py" "$HOME/web/password.hash" "$HOME/web/mavlink/request.conf" \
-    "$HOME/web/px4_memory.py" "$HOME/web/rcswitch.py" "$HOME/web/system.py" "$HOME/web/network.py" "$HOME/web/audio.py" "$HOME/web/vision_model.py"
+    "$HOME/web/px4_memory.py" "$HOME/web/rcswitch.py" "$HOME/web/system.py" "$HOME/web/network.py" "$HOME/web/audio.py" "$HOME/web/vision_model.py" "$HOME/web/logupload_config.py"
   if [ -d "$dir/mavlink" ]; then rmdir "$dir/mavlink" 2>/dev/null || true; fi
   local f
   for f in "$src"/static/*; do rm -f "$dir/static/$(basename "$f")"; done
