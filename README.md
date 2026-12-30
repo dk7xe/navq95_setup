@@ -728,7 +728,7 @@ bash modules/60-web.sh install            # the page with the settings
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | Log upload enabled | off | |
-| After boot / at disarm | both on | When logs are searched. Uploads only run while PX4 is disarmed; after boot means the first time the service sees PX4 disarmed after a boot |
+| After boot / at disarm | both on | When logs are searched. Uploads only run while PX4 is disarmed; after boot means the first time the service sees PX4 disarmed after its start; enabling the upload or changing the log directory searches again |
 | Log server | empty | `http://` or `https://` address of Flight Review |
 | Certificate fingerprint | empty | SHA-256 of a self-signed server certificate; only this certificate is accepted then. Without it the certificate is verified as usual |
 | Description, feedback | `{date} {filename}`, empty | `{date}`, `{time}` (of the log) and `{filename}` are replaced |

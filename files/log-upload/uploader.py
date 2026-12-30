@@ -48,9 +48,10 @@ def move_to_backup(path, backup_dir):
 
 
 class Uploader:
-    def __init__(self, state_file, boot_id, log=print, clock=time.monotonic):
+    def __init__(self, state_file, log=print, clock=time.monotonic):
         self.state_file = state_file
-        self.boot_id = boot_id
+        # "After boot": due at the start of the service and when the upload is enabled.
+        self.scan_due = True
         self.log = log
         self.clock = clock
         self.lock = threading.Lock()
@@ -62,7 +63,7 @@ class Uploader:
         self.queue = {}             # path: {'attempts', 'next', 'size', 'since'}
         self.current = ''
         self.percent = 0
-        self.state = {'boot_id': '', 'uploaded': {}, 'history': []}
+        self.state = {'uploaded': {}, 'history': []}
         try:
             with open(state_file) as f:
                 self.state.update(json.load(f))
@@ -81,6 +82,9 @@ class Uploader:
             self.settings = settings
             if old and (old['log_dir'] != settings['log_dir'] or not settings['enabled']):
                 self.queue.clear()
+            if old and settings['enabled'] and any(
+                    old[k] != settings[k] for k in ('enabled', 'log_dir', 'after_boot')):
+                self.scan_due = True
             # New server or new texts: try waiting logs again at once.
             for entry in self.queue.values():
                 entry['next'] = 0.0
@@ -109,11 +113,10 @@ class Uploader:
     def triggers(self):
         if not (self.settings and self.settings['enabled'] and self.disarmed()):
             return
-        if self.state['boot_id'] != self.boot_id:
-            self.state['boot_id'] = self.boot_id
-            self.save_state()
+        if self.scan_due:
+            self.scan_due = False
             if self.settings['after_boot']:
-                self.log('after boot: looking for logs')
+                self.log('after boot or enabling: looking for logs')
                 self.collect()
         if self.disarmed_at is not None and self.clock() - self.disarmed_at >= SETTLE:
             self.disarmed_at = None

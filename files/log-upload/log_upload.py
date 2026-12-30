@@ -34,9 +34,7 @@ def armed_of(msg):
 class LogUpload(Node):
     def __init__(self):
         super().__init__('log_upload')
-        with open('/proc/sys/kernel/random/boot_id') as f:
-            boot_id = f.read().strip()
-        self.uploader = Uploader(os.path.join(HERE, 'state.json'), boot_id,
+        self.uploader = Uploader(os.path.join(HERE, 'state.json'),
                                  log=lambda text: self.get_logger().info(text))
         self.signature = None
         self.settings = None
