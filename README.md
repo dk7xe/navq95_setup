@@ -607,7 +607,7 @@ A menu on the left selects the page; the login page and the menu show the host n
 | --- | --- |
 | Status (default) | System time, processor load, temperatures and RAM of the board; state of the services of the basic setup and of the ROS 2 applications; all running ROS 2 nodes, those inside a namespace (MAVROS) folded |
 | Vision | Live `neutron` stream of [navq95_vision](https://github.com/dk7xe/navq95_vision) and a pull-down menu with the COCO classes for the tracking class; the detection model in use and the model for the next start |
-| MediaMTX | A WebRTC player for every stream configured under `paths` in `/usr/local/etc/mediamtx.yml` |
+| MediaMTX | A WebRTC player for every stream configured under `paths` in `/usr/local/etc/mediamtx.yml`; recording settings |
 | mavlink-router | The settings of `/etc/mavlink-router/main.conf`, parsed, and an editor for the file |
 | PX4 status | From MAVROS: connection, arming state, flight mode, GPS fix, battery, sensor health, CPU load and the status texts of PX4 with date and time of reception; RAM of the flight controller |
 | RC switch | Settings and live state of the RC switch node of [navq95_ros2](https://github.com/dk7xe/navq95_ros2) |
@@ -635,6 +635,10 @@ Without a terminal and without a stored password the service is not installed.
 **RC switch.** The page configures the node `navq95_rc_switch` of navq95_ros2: RC channel (1 to 18; default 11, because PX4 on `compcom08` uses 1 to 10 for sticks and switches, 7 being the kill switch; the page warns about these), 2 way, 3 way or 6 position switch, the PWM thresholds and one action per position (execute a command, play a file from `~/audio/audiofiles`, say a text, set a PX4 flight mode). It writes `~/.config/navq95/rc_switch.json`; the node reads that file and reports on `/rc_switch/status`. **A command entered here runs on the board as the user of the web service: the web password gives access to everything that user can do without `sudo`.**
 
 **RAM of the flight controller.** PX4 sends no memory values over MAVLink. While the PX4 page is open the web service runs `free` on the PX4 console `/dev/ttynsh`, at most every 10 s, never while PX4 is armed and not while another process of the same user has the console open.
+
+**Recording (MediaMTX page).** Enable, streams, directory, retention, segment duration, format, file name, part duration and maximum part size; the defaults are those of MediaMTX 1.23, the directory is `~/recordings` (one subfolder per stream). Note the default retention of **1 day**: older segments are deleted. The web service hands the values to `navq95-mediamtx-apply.service`, which runs a root-owned copy of `mediamtx_record.py`: it changes only marked lines in `/usr/local/etc/mediamtx.yml` (backup `.bak` and `.navq95-record.orig`), creates the folders with the rights of the user and restores the file if MediaMTX does not keep running. MediaMTX reloads the file by itself; running streams stay. MediaMTX writes the recordings as root into folders of the user, so the user can delete them. The MediaMTX playback server is not configured here. `uninstall` keeps the recording settings and the recordings.
+
+**Tested** with a second MediaMTX instance and a test stream (fMP4 and MPEG-TS, recording on and off without a restart) and the web routes against a copy of the configuration. **Not tested:** the root helper on the real configuration, a long recording, automatic deletion, a full disk.
 
 **PX4 status texts** are collected from the start of the web service (the last 50). PX4 reports some health problems only as events, which MAVROS does not pass on; the sensor health tile covers part of that.
 

@@ -1,0 +1,8 @@
+[Unit]
+Description=New MediaMTX recording settings from the web interface
+
+[Path]
+PathExists=@DIR@/mediamtx/request.json
+
+[Install]
+WantedBy=multi-user.target

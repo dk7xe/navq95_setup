@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import audio
 import logupload_config
 import mavlink_config
+import mediamtx_record
 import network
 import px4_memory
 import rcswitch
@@ -461,6 +462,67 @@ def save_log_upload(handler, body):
     handler.send(200, {})
 
 
+def recorded(directory):
+    """Number and size of the recordings and the free space there."""
+    count = size = 0
+    for folder, _, names in os.walk(directory):
+        for name in names:
+            if name.endswith(('.mp4', '.ts')):
+                try:
+                    size += os.path.getsize(os.path.join(folder, name))
+                    count += 1
+                except OSError:
+                    pass
+    while not os.path.isdir(directory):
+        directory = os.path.dirname(directory)
+    disk = os.statvfs(directory)
+    return {'files': count, 'bytes': size, 'free': disk.f_bavail * disk.f_frsize}
+
+
+def recording(app):
+    try:
+        with open(app.mediamtx_config) as f:
+            settings = mediamtx_record.current(f.read(), os.path.expanduser('~'))
+        state = recorded(settings['directory'])
+    except Exception as e:      # an unexpected file must not break the streams
+        return {'error': str(e)}
+    try:
+        with open(app.record_result) as f:
+            result = json.load(f)
+    except (OSError, ValueError):
+        result = None
+    return dict(state, settings=settings, result=result,
+                editable=os.path.isdir(os.path.dirname(app.record_request)),
+                pending=os.path.exists(app.record_request))
+
+
+def save_recording(handler, body):
+    """Hand new recording settings to the root helper."""
+    app = handler.server.app
+    try:
+        with open(app.mediamtx_config) as f:
+            text = f.read()
+        home = os.path.expanduser('~')
+        settings = mediamtx_record.check(
+            json.loads(body), mediamtx_record.streams_of(mediamtx_record.yaml.safe_load(text) or {}), home)
+        mediamtx_record.build(text, settings)
+    except ValueError as e:
+        return handler.send(422, {'error': str(e)})
+    except (OSError, mediamtx_record.yaml.YAMLError) as e:
+        return handler.send(500, {'error': str(e)})
+    if not os.path.isdir(os.path.dirname(app.record_request)):
+        return handler.send(409, {'error': 'Editing is not installed.'})
+    with app.mavlink_lock:
+        if os.path.exists(app.record_request):
+            return handler.send(409, {'error': 'The previous change is still being applied.'})
+        temp = app.record_request + '.tmp'
+        with open(temp, 'w') as f:
+            json.dump(settings, f)
+        os.replace(temp, app.record_request)
+    print('recording settings sent by %s' % handler.client_address[0], flush=True)
+    handler.send(202, {})
+
+
 def mediamtx(handler):
     """The streams configured in MediaMTX."""
     app = handler.server.app
@@ -472,7 +534,8 @@ def mediamtx(handler):
         return handler.send(200, {'available': False, 'error': str(e), 'streams': []})
     # "all_others" and regular expressions are not single streams.
     streams = [str(n) for n in paths if n not in ('all', 'all_others') and str(n)[:1] != '~']
-    handler.send(200, {'available': True, 'streams': streams, 'port': app.stream_port})
+    handler.send(200, {'available': True, 'streams': streams, 'port': app.stream_port,
+                       'recording': recording(app)})
 
 
 def px4(handler):
@@ -572,6 +635,7 @@ POST_ROUTES = {
     '/api/vision/trackingclass': set_tracking_class,
     '/api/vision/model': set_model,
     '/api/mavlink': save_mavlink,
+    '/api/mediamtx/recording': save_recording,
     '/api/rcswitch': save_rc_switch,
     '/api/audio': save_audio,
     '/api/logupload': save_log_upload,
@@ -590,6 +654,8 @@ class App:
         self.stream_path = config.get('vision', 'stream', fallback='neutron')
         self.mediamtx_config = config.get('mediamtx', 'config',
                                           fallback='/usr/local/etc/mediamtx.yml')
+        self.record_request = os.path.join(directory, 'mediamtx', 'request.json')
+        self.record_result = '/run/navq95-mediamtx/result.json'
         self.mavlink_config = '/etc/mavlink-router/main.conf'
         # The request folder exists if modules/60-web.sh installed the root helper.
         self.mavlink_request = os.path.join(directory, 'mavlink', 'request.conf')

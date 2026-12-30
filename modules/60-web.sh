@@ -25,6 +25,9 @@ mavlink_config=/etc/mavlink-router/main.conf
 helper=/usr/local/lib/navq95/mavlink_config.py
 apply_path=navq95-mavlink-apply.path
 apply_service=navq95-mavlink-apply.service
+record_helper=/usr/local/lib/navq95/mediamtx_record.py
+record_path=navq95-mediamtx-apply.path
+record_service=navq95-mediamtx-apply.service
 
 # Root helper that installs a mavlink-router configuration edited on the web
 # page. The web service has no root rights: it drops a request file, a path unit
@@ -66,6 +69,45 @@ remove_mavlink_editor() {
     sudo rmdir /usr/local/lib/navq95 2>/dev/null || true
   fi
   sudo systemctl daemon-reload
+}
+
+# Root helper for the recording settings of MediaMTX, built like the
+# mavlink-router editor.
+install_record_editor() {
+  if [ ! -f "$mediamtx_config" ]; then
+    return 0
+  fi
+  mkdir -p "$dir/mediamtx"
+  sudo install -D -m 0755 -o root -g root "$src/mediamtx_record.py" "$record_helper"
+  local u new changed=no
+  for u in "$record_path" "$record_service"; do
+    new="$dir/$u"
+    sed -e "s|@DIR@|$dir|g" -e "s|@HELPER@|$record_helper|" -e "s|@USER@|$(id -un)|" "$src/$u" > "$new"
+    if ! cmp -s "$new" "/etc/systemd/system/$u"; then
+      sudo install -m 0644 "$new" "/etc/systemd/system/$u"
+      changed=yes
+    fi
+    rm "$new"
+  done
+  if [ "$changed" = yes ]; then sudo systemctl daemon-reload; fi
+  sudo systemctl enable "$record_path"
+  sudo systemctl restart "$record_path"
+  echo "Recording settings editor installed."
+}
+
+# The recording settings in mediamtx.yml and the recordings stay.
+remove_record_editor() {
+  if [ -e "/etc/systemd/system/$record_path" ]; then
+    sudo systemctl disable --now "$record_path"
+    sudo rm /etc/systemd/system/navq95-mediamtx-apply.path
+  fi
+  if [ -e "/etc/systemd/system/$record_service" ]; then
+    sudo rm /etc/systemd/system/navq95-mediamtx-apply.service
+  fi
+  if [ -e "$record_helper" ]; then
+    sudo rm /usr/local/lib/navq95/mediamtx_record.py
+    sudo rmdir /usr/local/lib/navq95 2>/dev/null || true
+  fi
 }
 
 # WebRTC of MediaMTX (port 8889, installed by navq95_vision) over HTTPS with
@@ -130,6 +172,7 @@ apply() {
   fi
   rm "$new"
   install_mavlink_editor
+  install_record_editor
   sudo systemctl enable "$service"
   sudo systemctl restart "$service"
   mediamtx_https
@@ -142,14 +185,16 @@ revert() {
     sudo rm "$unit"
     sudo systemctl daemon-reload
   fi
+  remove_record_editor
   remove_mavlink_editor
   # MediaMTX first: it reads the certificate that is removed below.
   mediamtx_http
   # web.conf may have been edited and is kept; the password hash is removed.
   rm -f "$HOME/web/server.py" "$HOME/web/ros_bridge.py" "$HOME/web/px4.py" \
     "$HOME/web/mavlink_config.py" "$HOME/web/password.hash" "$HOME/web/mavlink/request.conf" \
-    "$HOME/web/px4_memory.py" "$HOME/web/rcswitch.py" "$HOME/web/system.py" "$HOME/web/network.py" "$HOME/web/audio.py" "$HOME/web/vision_model.py" "$HOME/web/logupload_config.py"
+    "$HOME/web/px4_memory.py" "$HOME/web/rcswitch.py" "$HOME/web/system.py" "$HOME/web/network.py" "$HOME/web/audio.py" "$HOME/web/vision_model.py" "$HOME/web/logupload_config.py" "$HOME/web/mediamtx_record.py" "$HOME/web/mediamtx/request.json"
   if [ -d "$dir/mavlink" ]; then rmdir "$dir/mavlink" 2>/dev/null || true; fi
+  if [ -d "$dir/mediamtx" ]; then rmdir "$dir/mediamtx" 2>/dev/null || true; fi
   local f
   for f in "$src"/static/*; do rm -f "$dir/static/$(basename "$f")"; done
   rm -rf "$dir/__pycache__"

@@ -58,6 +58,36 @@
       <h2>MediaMTX streams (WebRTC)</h2>
       <p id="streams-state" role="status"></p>
       <div id="streams" class="columns"></div>
+      <section id="record" class="wide" hidden>
+        <h3>Recording</h3>
+        <p id="record-state"></p>
+        <form id="record-form" class="fields">
+          <p><label><input id="rec-record" type="checkbox"> Recording enabled</label></p>
+          <fieldset id="rec-streams"><legend>Streams to record</legend></fieldset>
+          <label>Directory <span class="note">below the home folder, /media or /mnt; one subfolder per stream</span>
+            <input id="rec-directory" type="text" spellcheck="false"></label>
+          <label>Delete recordings after <span class="note">segments older than this are deleted, for example 1d or 72h; 0s keeps everything until the disk is full</span>
+            <input id="rec-deleteAfter" type="text" spellcheck="false"></label>
+          <label>Segment duration <span class="note">length of one file, for example 10m or 1h; shorter files are easier to copy</span>
+            <input id="rec-segmentDuration" type="text" spellcheck="false"></label>
+          <label>Format <span class="note">fMP4 plays almost everywhere and takes H264, H265, AV1 and more; MPEG-TS survives a power loss well but takes fewer codecs</span>
+            <select id="rec-format">
+              <option value="fmp4">fMP4 (.mp4)</option>
+              <option value="mpegts">MPEG-TS (.ts)</option>
+            </select></label>
+          <label>File name <span class="note">%Y year, %m month, %d day, %H hour, %M minute, %S second, %f microsecond, %z time zone, %s Unix time</span>
+            <input id="rec-fileName" type="text" spellcheck="false"></label>
+          <label>Part duration <span class="note">data is written to the disk in parts of this length; at a power loss up to one part is lost. 100ms to 60s</span>
+            <input id="rec-partDuration" type="text" spellcheck="false"></label>
+          <label>Maximum part size <span class="note">limits the memory used per part; raise it only for very high bit rates. 1M to 1000M</span>
+            <input id="rec-maxPartSize" type="text" spellcheck="false"></label>
+          <p>
+            <button type="submit">Save</button>
+            <button id="rec-reload" type="button">Discard changes</button>
+          </p>
+          <p id="rec-message" role="status"></p>
+        </form>
+      </section>
     </div>
 
     <div class="page" id="page-mavlink" hidden>

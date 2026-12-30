@@ -42,6 +42,7 @@ These programs and packages are installed on the board and run by the scripts. N
 | `wireguard-go` | MIT | Upstream `LICENSE` |
 | OpenSSL (`openssl`, creates the web certificate) | Apache-2.0 | Upstream `LICENSE.txt` |
 | Python 3 standard library (web server) | PSF-2.0 | Upstream `LICENSE` |
+| [PyYAML](https://pyyaml.org/) (`python3-yaml`), (c) Kirill Simonov and Ingy dot Net | MIT License | Imported by the web interface and its MediaMTX helper; installed with ROS 2, not copied |
 | GeographicLib tools | MIT (Expat) | Board copyright file |
 | MAVSDK 3.12.0 (library on the board image, headers from the release package) | BSD-3-Clause | Upstream `LICENSE.md` |
 | BlueZ (`libbluetooth3`, `libbluetooth-dev`) | GPL-2+, LGPL-2.1+ | Board copyright file |

@@ -278,6 +278,89 @@ function showStreams(info) {
   }
 }
 
+// ---- recording (MediaMTX) ----------------------------------------------------
+
+const REC_TEXTS = ['directory', 'deleteAfter', 'segmentDuration', 'format', 'fileName', 'partDuration', 'maxPartSize'];
+let recDirty = false;     // the form has unsaved changes
+let recSaved = 0;         // time of the result before saving
+
+function showRecording(info) {
+  const rec = info.recording;
+  byId('record').hidden = !rec;
+  if (!rec) return;
+  const state = byId('record-state');
+  byId('record-form').hidden = Boolean(rec.error);
+  if (rec.error) {
+    state.className = 'bad';
+    state.textContent = 'Recording settings not readable: ' + rec.error;
+    return;
+  }
+  const gb = (bytes) => (bytes / 1e9).toFixed(1) + ' GB';
+  state.className = '';
+  state.textContent = (rec.settings.record ? 'Recording: ' + rec.settings.streams.join(', ') : 'Not recording') +
+    ' · ' + rec.files + ' file(s), ' + gb(rec.bytes) + ' · ' + gb(rec.free) + ' free';
+  const box = byId('rec-streams');
+  const names = info.streams.join('\n');
+  if (box.dataset.names !== names) {
+    box.dataset.names = names;
+    box.replaceChildren(element('legend', 'Streams to record'), ...info.streams.map((name) => {
+      const label = element('label');
+      const check = element('input');
+      check.type = 'checkbox';
+      check.value = name;
+      label.append(check, ' ' + name);
+      return label;
+    }));
+  }
+  if (!recDirty) {
+    byId('rec-record').checked = rec.settings.record;
+    for (const key of REC_TEXTS) byId('rec-' + key).value = rec.settings[key];
+    // Nothing recorded yet: offer all streams.
+    for (const check of box.querySelectorAll('input')) {
+      check.checked = !rec.settings.record || rec.settings.streams.includes(check.value);
+    }
+  }
+  byId('record-form').querySelector('button[type="submit"]').disabled = !rec.editable || rec.pending;
+  if (recSaved && rec.result && rec.result.time !== recSaved) {
+    recSaved = 0;
+    recDirty = false;
+    const message = byId('rec-message');
+    message.className = rec.result.ok ? 'ok' : 'bad';
+    message.textContent = rec.result.message;
+  }
+}
+
+byId('record-form').addEventListener('input', () => { recDirty = true; });
+
+byId('record-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const message = byId('rec-message');
+  const values = {
+    record: byId('rec-record').checked,
+    streams: [...byId('rec-streams').querySelectorAll('input:checked')].map((check) => check.value),
+  };
+  for (const key of REC_TEXTS) values[key] = byId('rec-' + key).value;
+  const before = (await json('/api/mediamtx')).recording.result;
+  const response = await fetch('/api/mediamtx/recording', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(values),
+  });
+  if (response.status === 401) location.reload();
+  message.className = response.ok ? '' : 'bad';
+  message.textContent = response.ok ? 'Applying ...' : (await response.json()).error;
+  if (response.ok) {
+    recSaved = before ? before.time : -1;
+    setTimeout(refresh, 7000);
+  }
+});
+
+byId('rec-reload').addEventListener('click', () => {
+  recDirty = false;
+  byId('rec-message').textContent = '';
+  refresh();
+});
+
 // ---- mavlink-router ----------------------------------------------------------
 
 const editor = byId('mavlink-text');
@@ -753,7 +836,10 @@ const PAGES = {
   }],
   mediamtx: [10000, async () => {
     const info = await json('/api/mediamtx');
-    if (page === 'mediamtx') showStreams(info);
+    if (page === 'mediamtx') {
+      showStreams(info);
+      showRecording(info);
+    }
   }],
   mavlink: [2000, async () => showMavlink(await json('/api/mavlink'))],
   px4: [1000, async () => showPx4(await json('/api/px4'))],

@@ -1,0 +1,8 @@
+[Unit]
+Description=Check and apply MediaMTX recording settings
+
+[Service]
+Type=oneshot
+RuntimeDirectory=navq95-mediamtx
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/bin/python3 -I @HELPER@ apply @DIR@/mediamtx/request.json /usr/local/etc/mediamtx.yml /run/navq95-mediamtx/result.json mediamtx.service @USER@
