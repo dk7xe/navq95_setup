@@ -284,6 +284,26 @@ const REC_TEXTS = ['directory', 'deleteAfter', 'segmentDuration', 'format', 'fil
 let recDirty = false;     // the form has unsaved changes
 let recSaved = 0;         // time of the result before saving
 
+/** Table of the recorded files with a download link each. */
+function showRecordings(rec) {
+  const table = byId('rec-files');
+  const key = JSON.stringify(rec.list);
+  if (table.dataset.key === key) return;
+  table.dataset.key = key;
+  const mb = (bytes) => (bytes / 1e6).toFixed(1) + ' MB';
+  const rows = rec.list.length ? [netRow('th', ['Recorded', 'File', 'Size', ''])] : [];
+  for (const file of rec.list) {
+    const link = element('a', 'Download');
+    link.href = '/api/mediamtx/file?name=' + encodeURIComponent(file.name);
+    link.download = '';
+    rows.push(netRow('td', [new Date(file.time * 1000).toLocaleString(), file.name, mb(file.size), link]));
+  }
+  if (rec.files > rec.list.length) {
+    rows.push(netRow('td', ['', (rec.files - rec.list.length) + ' older files are not listed', '', '']));
+  }
+  table.replaceChildren(...rows);
+}
+
 function showRecording(info) {
   const rec = info.recording;
   byId('record').hidden = !rec;
@@ -299,6 +319,7 @@ function showRecording(info) {
   state.className = '';
   state.textContent = (rec.settings.record ? 'Recording: ' + rec.settings.streams.join(', ') : 'Not recording') +
     ' · ' + rec.files + ' file(s), ' + gb(rec.bytes) + ' · ' + gb(rec.free) + ' free';
+  showRecordings(rec);
   const box = byId('rec-streams');
   const names = info.streams.join('\n');
   if (box.dataset.names !== names) {

@@ -23,6 +23,7 @@ import os
 import re
 import secrets
 import socket
+from urllib.parse import parse_qs, urlsplit
 import ssl
 import subprocess
 import sys
@@ -232,6 +233,32 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass                            # no request log; logins are reported
+
+    def send_file(self, path, name):
+        """Send a file as download, without reading it into memory."""
+        with open(path, 'rb') as f:
+            # A file that is still recorded grows: send what it has now.
+            left = os.fstat(f.fileno()).st_size
+            self.send_response(200)
+            self.send_header('Content-Type', 'video/mp4' if path.endswith('.mp4') else 'video/mp2t')
+            self.send_header('Content-Length', str(left))
+            self.send_header('Content-Disposition', 'attachment; filename="%s"' % name)
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers()
+            if self.command == 'HEAD':
+                return
+            try:
+                while left:
+                    chunk = f.read(min(left, 1 << 18))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+            except OSError:
+                pass                    # the browser stopped the download
+            if left:
+                self.close_connection = True
 
     def token(self):
         try:
@@ -463,21 +490,51 @@ def save_log_upload(handler, body):
     handler.send(200, {})
 
 
+RECORDINGS = ('.mp4', '.ts')
+MAX_LISTED = 500
+
+
+def recording_path(directory, name):
+    """The path of a recording, or None for anything outside the directory."""
+    root = os.path.realpath(directory)
+    path = os.path.realpath(os.path.join(root, name))
+    if path.startswith(root + os.sep) and path.endswith(RECORDINGS) and os.path.isfile(path):
+        return path
+    return None
+
+
+def recording_file(handler):
+    """Download of one recording: ?name=<stream>/<file>."""
+    app = handler.server.app
+    name = parse_qs(urlsplit(handler.path).query).get('name', [''])[0]
+    with open(app.mediamtx_config) as f:
+        directory = mediamtx_record.current(f.read(), os.path.expanduser('~'))['directory']
+    path = None if '\0' in name else recording_path(directory, name)
+    if not path:
+        return handler.send(404, {'error': 'no such recording'})
+    handler.send_file(path, re.sub(r'[^A-Za-z0-9_.+-]', '_', name))
+
+
 def recorded(directory):
-    """Number and size of the recordings and the free space there."""
-    count = size = 0
+    """The recordings, newest first, their number and size and the free space."""
+    found = []
     for folder, _, names in os.walk(directory):
         for name in names:
-            if name.endswith(('.mp4', '.ts')):
+            if name.endswith(RECORDINGS) and not os.path.islink(os.path.join(folder, name)):
+                path = os.path.join(folder, name)
                 try:
-                    size += os.path.getsize(os.path.join(folder, name))
-                    count += 1
+                    info = os.stat(path)
                 except OSError:
-                    pass
+                    continue
+                found.append({'name': os.path.relpath(path, directory), 'size': info.st_size,
+                              'time': int(info.st_mtime)})
+    found.sort(key=lambda entry: entry['time'], reverse=True)
+    count, size = len(found), sum(entry['size'] for entry in found)
     while not os.path.isdir(directory):
         directory = os.path.dirname(directory)
     disk = os.statvfs(directory)
-    return {'files': count, 'bytes': size, 'free': disk.f_bavail * disk.f_frsize}
+    return {'files': count, 'bytes': size, 'free': disk.f_bavail * disk.f_frsize,
+            'list': found[:MAX_LISTED]}
 
 
 def recording(app):
@@ -650,6 +707,7 @@ GET_ROUTES = {
     '/api/network': network_status,
     '/api/audio': audio_settings,
     '/api/logupload': log_upload,
+    '/api/mediamtx/file': recording_file,
     '/api/rcswitch': rc_switch,
     '/api/followme': follow_me,
 }
