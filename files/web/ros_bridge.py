@@ -20,6 +20,7 @@ class RosBridge:
         self.tracking = ''
         self.model = ''
         self.rc_switch = ''
+        self.follow = ''
         self.log_upload = ''
         latched = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                              durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -28,6 +29,7 @@ class RosBridge:
             String, '/neutron/out/trackingclass', self._on_tracking, latched)
         self.node.create_subscription(String, '/neutron/out/model', self._on_model, latched)
         self.node.create_subscription(String, '/rc_switch/status', self._on_rc_switch, latched)
+        self.node.create_subscription(String, '/follow_me/status', self._on_follow, latched)
         self.node.create_subscription(String, '/log_upload/status', self._on_log_upload, latched)
         self.publisher = self.node.create_publisher(String, '/neutron/in/trackingclass', 10)
         try:
@@ -54,6 +56,15 @@ class RosBridge:
         with self.lock:
             running = self.node.count_publishers('/log_upload/status') > 0
         return self.log_upload if running else ''
+
+    def _on_follow(self, msg):
+        self.follow = msg.data
+
+    def follow_status(self):
+        """State of the follow-me node as JSON text, empty if it is not running."""
+        with self.lock:
+            running = self.node.count_publishers('/follow_me/status') > 0
+        return self.follow if running else ''
 
     def _on_rc_switch(self, msg):
         self.rc_switch = msg.data

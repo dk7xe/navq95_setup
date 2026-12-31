@@ -13,6 +13,7 @@
       <a href="#status">Status</a>
       <a href="#network">Network</a>
       <a href="#vision">Vision</a>
+      <a href="#followme">Follow-me</a>
       <a href="#mediamtx">MediaMTX</a>
       <a href="#mavlink">mavlink-router</a>
       <a href="#px4">PX4 status</a>
@@ -115,6 +116,28 @@
         <h3>Messages</h3>
         <p class="note">Status texts received since the web service started; the time is that of reception.</p>
         <div id="px4-messages"></div>
+      </section>
+    </div>
+
+    <div class="page" id="page-followme" hidden>
+      <h2>Follow-me</h2>
+      <section class="wide">
+        <h3>Live</h3>
+        <p id="fm-node" role="status"></p>
+        <p id="fm-live"></p>
+      </section>
+      <section class="wide">
+        <h3>Settings</h3>
+        <p class="note">The node uses saved settings only while offboard mode is not active; in offboard it keeps the old ones until you switch out.</p>
+        <form id="fm-form">
+          <div id="fm-groups"></div>
+          <p>
+            <button type="submit">Save</button>
+            <button id="fm-reload" type="button">Discard changes</button>
+            <button id="fm-defaults" type="button">Fill in defaults</button>
+          </p>
+          <p id="fm-message" role="status"></p>
+        </form>
       </section>
     </div>
 

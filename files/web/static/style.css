@@ -60,3 +60,6 @@ fieldset.active { border-color: var(--ok); background: #1a8f3c18; }
 .fields fieldset legend { padding: 0 0.3rem; }
 #lu-history { display: block; overflow-x: auto; }
 #lu-history td { vertical-align: top; padding: 0.3rem 0.8rem 0.3rem 0; }
+.fm-group { display: grid; gap: 0.4rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); }
+.fm-group label { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
+.fm-group input[type="number"] { width: 6rem; flex: none; }

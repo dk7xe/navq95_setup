@@ -4,7 +4,7 @@
   server.py --dir ~/web                 run the server
   server.py --dir ~/web set-password    set the login password
 
-Pages: status, vision, MediaMTX streams, mavlink-router configuration, PX4,
+Pages: status, vision, follow-me, MediaMTX streams, mavlink-router configuration, PX4,
 RC switch, network, audio.
 
 Only the Python standard library is used; ros_bridge.py needs rclpy.
@@ -32,6 +32,7 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import audio
+import followme
 import logupload_config
 import mavlink_config
 import mediamtx_record
@@ -619,6 +620,27 @@ def save_rc_switch(handler, body):
     handler.send(200, {})
 
 
+def follow_me(handler):
+    ros = handler.server.app.ros
+    config, installed, error = followme.load()
+    try:
+        node = json.loads(ros.follow_status()) if ros else None
+    except ValueError:
+        node = None
+    handler.send(200, {
+        'config': config, 'installed': installed, 'error': error, 'node': node,
+        'groups': followme.schema()})
+
+
+def save_follow_me(handler, body):
+    try:
+        followme.save(followme.check(json.loads(body)))
+    except ValueError as e:
+        return handler.send(422, {'error': str(e)})
+    print('follow-me settings saved by %s' % handler.client_address[0], flush=True)
+    handler.send(200, {})
+
+
 GET_ROUTES = {
     '/api/status': status,
     '/api/vision': vision,
@@ -629,6 +651,7 @@ GET_ROUTES = {
     '/api/audio': audio_settings,
     '/api/logupload': log_upload,
     '/api/rcswitch': rc_switch,
+    '/api/followme': follow_me,
 }
 POST_ROUTES = {
     '/api/logout': logout,
@@ -637,6 +660,7 @@ POST_ROUTES = {
     '/api/mavlink': save_mavlink,
     '/api/mediamtx/recording': save_recording,
     '/api/rcswitch': save_rc_switch,
+    '/api/followme': save_follow_me,
     '/api/audio': save_audio,
     '/api/logupload': save_log_upload,
 }

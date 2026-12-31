@@ -190,7 +190,7 @@ revert() {
   # MediaMTX first: it reads the certificate that is removed below.
   mediamtx_http
   # web.conf may have been edited and is kept; the password hash is removed.
-  rm -f "$HOME/web/server.py" "$HOME/web/ros_bridge.py" "$HOME/web/px4.py" \
+  rm -f "$HOME/web/followme.py" "$HOME/web/server.py" "$HOME/web/ros_bridge.py" "$HOME/web/px4.py" \
     "$HOME/web/mavlink_config.py" "$HOME/web/password.hash" "$HOME/web/mavlink/request.conf" \
     "$HOME/web/px4_memory.py" "$HOME/web/rcswitch.py" "$HOME/web/system.py" "$HOME/web/network.py" "$HOME/web/audio.py" "$HOME/web/vision_model.py" "$HOME/web/logupload_config.py" "$HOME/web/mediamtx_record.py" "$HOME/web/mediamtx/request.json"
   if [ -d "$dir/mavlink" ]; then rmdir "$dir/mavlink" 2>/dev/null || true; fi

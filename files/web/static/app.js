@@ -659,6 +659,100 @@ byId('rc-reload').addEventListener('click', () => {
   refresh();
 });
 
+// ---- follow-me ---------------------------------------------------------------
+
+let fmInfo = null;
+let fmDirty = false;    // the form has unsaved changes
+
+function fmBuild(groups) {
+  byId('fm-groups').replaceChildren(...groups.map((group) => {
+    const box = element('fieldset', undefined, 'fm-group');
+    box.append(element('legend', group.title));
+    for (const field of group.fields) {
+      const label = element('label');
+      const input = element('input');
+      input.id = 'fm-' + field.key;
+      if (field.type === 'bool') input.type = 'checkbox';
+      else if (field.type === 'text') Object.assign(input, {type: 'text', maxLength: 200});
+      else Object.assign(input, {type: 'number', min: field.min, max: field.max, step: field.type === 'int' ? 1 : 'any', required: true});
+      label.append(element('span', field.label), input);
+      box.append(label);
+    }
+    return box;
+  }));
+}
+
+function fmFill(values) {
+  for (const [key, value] of Object.entries(values)) {
+    const input = byId('fm-' + key);
+    if (input.type === 'checkbox') input.checked = value;
+    else input.value = value;
+  }
+}
+
+function showFollowMe(info) {
+  fmInfo = info;
+  if (!byId('fm-groups').children.length) fmBuild(info.groups);
+  if (!fmDirty && !byId('fm-groups').contains(document.activeElement)) fmFill(info.config);
+  const node = info.node;
+  const state = byId('fm-node');
+  state.className = node && !node.config_error && !info.error && info.installed ? 'ok' : 'warn';
+  state.textContent = !info.installed ? 'Follow-me is not installed (no follow.yaml).' :
+    info.error ? 'File: ' + info.error :
+    !node ? 'The follow_me node is not running.' :
+    node.config_error ? 'Node cannot use the settings: ' + node.config_error :
+    node.pending ? 'Saved settings wait until offboard is left.' : 'The follow_me node is running.';
+  byId('fm-live').textContent = !node ? '' :
+    (node.enabled ? 'Setpoints on' : 'Dry run') + (node.active ? ' · OFFBOARD ACTIVE' : ' · offboard not active') +
+    ' · ' + node.status + ' · forward ' + node.forward + ' m/s · up ' + node.up + ' m/s · yaw ' + node.yaw_rate_deg + ' deg/s' +
+    (node.height === null ? ' · no height' : ' · height ' + node.height + ' m (' + node.height_source + ')');
+}
+
+byId('fm-form').addEventListener('input', () => { fmDirty = true; });
+
+byId('fm-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const values = {};
+  for (const group of fmInfo.groups) {
+    for (const field of group.fields) {
+      const input = byId('fm-' + field.key);
+      values[field.key] = field.type === 'bool' ? input.checked : field.type === 'text' ? input.value : Number(input.value);
+    }
+  }
+  if (values.enable_control && !fmInfo.config.enable_control &&
+      !confirm('Send setpoints to PX4? The offboard switch then hands the vehicle to follow-me.')) return;
+  const message = byId('fm-message');
+  const response = await fetch('/api/followme', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(values),
+  });
+  if (response.status === 401) location.reload();
+  message.className = response.ok ? 'ok' : 'bad';
+  message.textContent = response.ok ? 'Saved.' : (await response.json()).error;
+  if (response.ok) {
+    fmDirty = false;
+    document.activeElement.blur();
+    refresh();
+  }
+});
+
+byId('fm-reload').addEventListener('click', () => {
+  fmDirty = false;
+  byId('fm-message').textContent = '';
+  document.activeElement.blur();
+  refresh();
+});
+
+byId('fm-defaults').addEventListener('click', () => {
+  if (!fmInfo) return;
+  const values = {};
+  for (const group of fmInfo.groups) for (const field of group.fields) values[field.key] = field.default;
+  fmDirty = true;
+  fmFill(values);
+  byId('fm-message').textContent = 'Defaults filled in, not saved yet.';
+});
+
 // ---- network -----------------------------------------------------------------
 
 /** Table row; a cell is a text, a list of lines or an element. */
@@ -844,6 +938,7 @@ const PAGES = {
   mavlink: [2000, async () => showMavlink(await json('/api/mavlink'))],
   px4: [1000, async () => showPx4(await json('/api/px4'))],
   rcswitch: [1000, async () => showRcSwitch(await json('/api/rcswitch'))],
+  followme: [1000, async () => showFollowMe(await json('/api/followme'))],
   network: [3000, async () => showNetwork(await json('/api/network'))],
   audio: [3000, async () => showAudio(await json('/api/audio'))],
   logupload: [2000, async () => showLogUpload(await json('/api/logupload'))],
