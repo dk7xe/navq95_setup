@@ -73,6 +73,7 @@ Tested on one board (`compcom08`) with the image it came with. **Not tested:** t
 | `modules/60-web.sh`, `files/web/` | [Web interface](#web-interface) on HTTPS |
 | `modules/70-vpn.sh`, `files/vpn/` | [VPN](#vpn) client (WireGuard) |
 | `modules/75-mavlink-vpn.sh` | [MAVLink over the VPN](#mavlink-over-the-vpn) |
+| `modules/78-zenoh-vpn.sh` | [ROS 2 topics over the VPN](#ros-2-topics-over-the-vpn) (Zenoh) |
 | `test-audio.sh` | Speaker test (`--alsa` bypasses PipeWire) |
 | `docs/` | Further documentation; pictures and videos in `docs/media/` |
 | `tools/make-bootup-mp3.ps1`, `tools/make-siren-mp3.sh` | Create the shipped sounds |
@@ -722,6 +723,19 @@ MAVLINK_SERVER='[fd00:db8::1]' MAVLINK_PORT=14550 bash modules/75-mavlink-vpn.sh
 ```
 
 The block is marked in `/etc/mavlink-router/main.conf`; uninstall removes only that block. The first version of the file is kept as `main.conf.navq95-vpn.orig`.
+
+### ROS 2 topics over the VPN
+
+`modules/78-zenoh-vpn.sh` lets the Zenoh router of the board also connect to a Zenoh router in the VPN. A machine whose own router connects there sees the ROS 2 topics of the board (same `ROS_DOMAIN_ID`, `rmw_zenoh_cpp`). The module asks for the router address (`host:port`), or takes it from `ZENOH_ROUTER`. The address is stored only on the board, in a systemd drop-in of the router service that sets `ZENOH_CONFIG_OVERRIDE`.
+
+```bash
+bash ~/navq95_setup/modules/78-zenoh-vpn.sh install
+bash ~/navq95_setup/modules/78-zenoh-vpn.sh status
+```
+
+- The image on `/neutron/out/image/compressed` is about 160 kB per frame. On the VPN link it is limited to 2 messages per second (`ZENOH_IMAGE_HZ`); the local rate does not change.
+- No Zenoh access control is configured: a machine connected to that router can also publish to the board, including flight setpoints. Use only a VPN whose members you trust.
+- The module restarts the router. Do this on the ground, not in flight.
 
 ## PX4 log upload
 
