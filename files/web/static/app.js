@@ -290,6 +290,7 @@ function showRecordings(rec) {
   const key = JSON.stringify(rec.list);
   if (table.dataset.key === key) return;
   table.dataset.key = key;
+  byId('rec-none').hidden = rec.list.length > 0;
   const mb = (bytes) => (bytes / 1e6).toFixed(1) + ' MB';
   const rows = rec.list.length ? [netRow('th', ['Recorded', 'File', 'Size', ''])] : [];
   for (const file of rec.list) {
@@ -307,6 +308,7 @@ function showRecordings(rec) {
 function showRecording(info) {
   const rec = info.recording;
   byId('record').hidden = !rec;
+  byId('recorded').hidden = !rec || Boolean(rec.error);
   if (!rec) return;
   const state = byId('record-state');
   byId('record-form').hidden = Boolean(rec.error);
