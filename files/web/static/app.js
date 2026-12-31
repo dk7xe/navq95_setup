@@ -724,10 +724,10 @@ function showFollowMe(info) {
     info.error ? 'File: ' + info.error :
     !node ? 'The follow_me node is not running.' :
     node.config_error ? 'Node cannot use the settings: ' + node.config_error :
-    node.pending ? 'Saved settings wait until offboard is left.' : 'The follow_me node is running.';
+    node.pending ? 'Changes wait until offboard is left.' : 'The follow_me node is running.';
   byId('fm-live').textContent = !node ? '' :
     (node.enabled ? 'Setpoints on' : 'Dry run') + (node.active ? ' · OFFBOARD ACTIVE' : ' · offboard not active') +
-    ' · ' + node.status + ' · forward ' + node.forward + ' m/s · up ' + node.up + ' m/s · yaw ' + node.yaw_rate_deg + ' deg/s' +
+    ' · following class: ' + node.target + ' · ' + node.status + ' · forward ' + node.forward + ' m/s · up ' + node.up + ' m/s · yaw ' + node.yaw_rate_deg + ' deg/s' +
     (node.height === null ? ' · no height' : ' · height ' + node.height + ' m (' + node.height_source + ')');
 }
 

@@ -16,19 +16,19 @@ GROUPS = (
     ('Control', (
         ('enable_control', 'Send setpoints to PX4 (off: dry run)', False, None, None),
     )),
-    ('Person', (
+    ('Detection', (
         ('min_score', 'Lowest probability', 0.5, 0.05, 1.0),
         ('confirm_frames', 'Detections in a row before moving', 5, 1, 60),
-        ('target_timeout', 'Stop flying after this long without a person (s)', 0.5, 0.1, 3.0),
+        ('target_timeout', 'Stop flying after this long without the object (s)', 0.5, 0.1, 3.0),
     )),
     ('Kalman filter and tracking', (
-        ('filter_enabled', 'Filter and stay on one person', True, None, None),
+        ('filter_enabled', 'Filter and stay on one object', True, None, None),
         ('filter_noise_deg', 'Scatter of a measured angle (deg), higher = smoother', 2.0, 0.1, 20.0),
-        ('filter_motion_deg', 'How quickly a person moves (deg/s2), higher = faster', 20.0, 1.0, 200.0),
+        ('filter_motion_deg', 'How quickly the object moves (deg/s2), higher = faster', 20.0, 1.0, 200.0),
         ('filter_width_noise', 'Scatter of the box width (part of the image)', 0.03, 0.005, 0.3),
         ('filter_width_motion', 'How quickly the box width changes', 0.1, 0.01, 2.0),
-        ('gate_deg', 'Further off than this is another person (deg)', 15.0, 2.0, 40.0),
-        ('coast_time', 'Keep searching a lost person (s)', 1.0, 0.0, 5.0),
+        ('gate_deg', 'Further off than this is another object (deg)', 15.0, 2.0, 40.0),
+        ('coast_time', 'Keep searching a lost object (s)', 1.0, 0.0, 5.0),
     )),
     ('Forward flight', (
         ('max_speed', 'Highest speed (m/s)', 1.0, 0.0, 3.0),
@@ -59,13 +59,13 @@ GROUPS = (
         ('camera_delay', 'Delay from picture to detection (s)', 0.1, 0.0, 0.5),
     )),
     ('Announcement', (
-        ('announce', 'Say when a person appears', True, None, None),
-        ('announce_text', 'Text', 'person detected', None, None),
-        ('announce_after', 'Again after this long without a person (s)', 5.0, 0.0, 600.0),
+        ('announce', 'Say "<class> detected" (class: see Vision page)', True, None, None),
+        ('announce_after', 'Again after this long without the object (s)', 5.0, 0.0, 600.0),
     )),
 )
 FIELDS = {f[0]: f for _, fields in GROUPS for f in fields}
 MAX_TEXT = 200
+OBSOLETE = ('announce_text',)     # removed from the file when saving
 
 
 def schema():
@@ -137,6 +137,8 @@ def check(data):
 def render(text, values):
     """Put the values into the text; add the ones it does not hold yet."""
     added = []
+    for key in OBSOLETE:
+        text = re.sub(r'^[ \t]+%s:.*\n' % key, '', text, flags=re.M)
     for key, value in values.items():
         written = json.dumps(value)         # true, 1.0, 5, "text"
         text, found = line_of(key).subn(
